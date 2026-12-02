@@ -44,7 +44,7 @@
       loveQuote: 'Two souls, one heart. Thank you for being part of our beginning.', loveButton: '♥ Send us love',
       giftOn: true, giftTitle: 'Gift Blessings', giftSub: 'Your presence is our greatest gift', giftCardTitle: 'Gift Card',
       giftText: 'If you wish to bless us from afar, you may send a gift via UPI.', upi: 'priya.karthik@upi',
-      rsvpOn: true, rsvpTitle: 'RSVP', rsvpBy: '2027-03-10', whatsapp: '',
+      rsvpOn: true, rsvpTitle: 'RSVP', rsvpBy: '2027-03-10', rsvpWhatsapp: '', rsvpEmail: '',
       venueTitle: 'Venue', venueName: 'Sri Kalyana Mandapam', venueAddress: 'T. Nagar, Chennai', mapQuery: '', mapLink: '',
       closing: 'With love', music: ''
     },
@@ -112,8 +112,7 @@
       { title: 'RSVP', target: '#rsvp', fields: [
         { type: 'toggle', path: 'rsvpOn', label: 'Show RSVP section' },
         { type: 'text', path: 'rsvpTitle', label: 'Heading', max: 30 },
-        { type: 'date', path: 'rsvpBy', label: 'Reply by date' },
-        { type: 'text', path: 'whatsapp', label: 'WhatsApp number (optional backup)', placeholder: '919999999999', max: 15, hint: 'Country code + number, digits only. Used only if online RSVP cannot be saved.' }
+        { type: 'date', path: 'rsvpBy', label: 'Reply by date' }
       ] },
       { title: 'Venue & Map', target: '#venue', fields: [
         { type: 'text', path: 'venueTitle', label: 'Heading', max: 30 },

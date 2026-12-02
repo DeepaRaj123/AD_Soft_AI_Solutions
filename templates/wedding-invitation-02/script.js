@@ -69,7 +69,7 @@ function sizeCv(force) {
   const r = cv.parentElement.getBoundingClientRect(); if (!r.width) return; hintDrawn = hint; cv.width = r.width; cv.height = r.height;
   const g = cx.createLinearGradient(0, 0, r.width, r.height); g.addColorStop(0, '#d9b45f'); g.addColorStop(.5, '#f3dc9a'); g.addColorStop(1, '#b8923f');
   cx.globalCompositeOperation = 'source-over'; cx.fillStyle = g; cx.fillRect(0, 0, r.width, r.height);
-  cx.fillStyle = '#5e1020'; cx.font = 'italic 600 22px Cormorant Garamond,serif'; cx.textAlign = 'center'; cx.fillText(hint, r.width / 2, r.height / 2 + 7)
+  cx.fillStyle = '#5e1020'; cx.textAlign = 'center'; cx.textBaseline = 'middle'; let fs = 22; const maxW = r.width - 28; do { cx.font = 'italic 600 ' + fs + 'px Cormorant Garamond,serif'; fs--; } while (cx.measureText(hint).width > maxW && fs > 10); cx.fillText(hint, r.width / 2, r.height / 2)
 }
 function sc(e) {
   if (!dn || done) return; const r = cv.getBoundingClientRect(); cx.globalCompositeOperation = 'destination-out'; cx.beginPath(); cx.arc(e.clientX - r.left, e.clientY - r.top, 22, 0, 7); cx.fill();

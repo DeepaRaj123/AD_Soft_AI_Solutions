@@ -47,6 +47,38 @@
     kids.flat().forEach((c) => c != null && n.append(c.nodeType ? c : document.createTextNode(c)));
     return n;
   };
+  /* Sections the creator switched off (data._off = list of section selectors, e.g. ['#story']).
+     Works for every template: the selectors are hidden inside the (same-origin) invitation frame. */
+  const applySkips = (frame, data) => {
+    try {
+      const doc = frame && frame.contentDocument; if (!doc || !doc.head) return;
+      let st = doc.getElementById('inv-skip-style');
+      if (!st) { st = doc.createElement('style'); st.id = 'inv-skip-style'; doc.head.append(st); }
+      const off = Array.isArray(data && data._off) ? data._off : [];
+      st.textContent = off.filter((t) => /^[#.][\w-]+$/.test(t)).map((t) => `${t}{display:none!important}`).join('\n');
+    } catch (e) { /* ignore */ }
+  };
+  /* "91 98765 43210" / "098765 43210" / "9876543210" -> digits with country code (10-digit numbers get 91) */
+  const waDigits = (v) => { let d = String(v || '').replace(/\D/g, '').replace(/^0+/, ''); if (d.length === 10) d = '91' + d; return d; };
+  const waLink = (number, text) => { const d = waDigits(number); return d.length >= 11 ? `https://wa.me/${d}?text=${encodeURIComponent(text || '')}` : ''; };
+  const EMAIL_OK = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+  /* After an RSVP is saved: e-mail the host (EmailJS). WhatsApp needs the guest to tap Send, so templates show a button using waLink. */
+  async function notifyHost(data, p, id) {
+    const to = String((data && data.rsvpEmail) || '').trim();
+    const E = CFG.emailjs || {};
+    if (!EMAIL_OK.test(to) || !E.serviceId || !E.rsvpTemplateId || !E.publicKey || /YOUR_/.test(E.publicKey)) return false;
+    const names = data.groom && data.bride ? `${data.groom} & ${data.bride}` : (data.celebrant || 'your invitation');
+    const res = await fetch('https://api.emailjs.com/api/v1.0/email/send', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ service_id: E.serviceId, template_id: E.rsvpTemplateId, user_id: E.publicKey, template_params: {
+        to_email: to, invitation_title: names, guest_name: clip(p.name, 120), guest_attendance: clip(p.attendance, 40),
+        guest_count: String(Number(p.guests) || 0), guest_phone: clip(p.phone, 40), guest_email: clip(p.email, 160),
+        guest_message: clip(p.message, 600), invitation_link: shareUrl(id),
+      } }),
+    });
+    return res.ok;
+  }
+
   const preparePreviewFrame = (frame) => {
     const doc = frame.contentDocument;
     if (!doc || !doc.head) return;
@@ -296,6 +328,14 @@
     if (!def) { alert('Template not found.'); return; }
 
     ASSET_DIR = new URL(`templates/${def.id}/`, SITE).href;
+    /* every template with an RSVP step gets "where should replies go?" settings */
+    (def.schema || []).forEach((g) => {
+      if (!(/rsvp/i.test(g.title) || g.target === '#rsvp') || g.fields.some((f) => f.path === 'rsvpWhatsapp')) return;
+      g.fields = g.fields.filter((f) => f.path !== 'whatsapp');
+      g.fields.push(
+        { type: 'text', path: 'rsvpWhatsapp', label: 'Get RSVPs on WhatsApp (your number)', placeholder: '98765 43210', max: 18, inputmode: 'tel', hint: 'Guests get a "Send on WhatsApp" button that opens a chat with you. 10-digit Indian numbers get +91 automatically. Leave empty to skip.' },
+        { type: 'text', path: 'rsvpEmail', label: 'Get RSVPs by email (your email)', placeholder: 'you@gmail.com', max: 120, inputmode: 'email', hint: 'Every reply is e-mailed to this address. All replies are also saved under “View RSVPs” after you publish.' });
+    });
     const draftKey = `inv:draft:${def.id}`;
     let state; let editingId = null; let notice = '';
     if (doc) {
@@ -357,7 +397,7 @@
 
     /* ----- live preview wiring ----- */
     const post = (msg) => { try { frame.contentWindow.postMessage(msg, location.origin); } catch (e) { /* ignore */ } };
-    const sendData = () => post({ type: 'inv:data', data: state, base: SITE });
+    const sendData = () => { post({ type: 'inv:data', data: state, base: SITE }); applySkips(frame, state); setTimeout(() => applySkips(frame, state), 350); };
     const queueSend = debounce(sendData, 120);
     const saveDraft = debounce(() => { if (!editingId) { try { localStorage.setItem(draftKey, JSON.stringify(state)); } catch (e) { /* ignore */ } } }, 400);
     const changed = () => { queueSend(); saveDraft(); };
@@ -427,7 +467,7 @@
         const i = $('input', c); i.checked = !!getPath(state, f.path);
         i.addEventListener('change', () => { setPath(state, f.path, i.checked); changed(); });
         return wrap(f, c, id);
-      } else c = el('input', { id, type: f.type || 'text', maxlength: f.max || false, min: f.min != null ? f.min : false, max: f.maxValue != null ? f.maxValue : false, placeholder: f.placeholder || false });
+      } else c = el('input', { id, type: f.type || 'text', maxlength: f.max || false, min: f.min != null ? f.min : false, max: f.maxValue != null ? f.maxValue : false, placeholder: f.placeholder || false, inputmode: f.inputmode || false });
       const v = getPath(state, f.path);
       c.value = v == null ? '' : v;
       const ev = f.type === 'select' || f.type === 'date' || f.type === 'time' || f.type === 'color' ? 'change' : 'input';
@@ -569,24 +609,58 @@
     const stepEl = $('.ip-edit__step', modal), headTitle = $('.ip-edit__head h3', modal), barFill = $('.ip-edit__bar i', modal);
     const prevBtn = $('[data-act="prev"]', modal), nextBtn = $('[data-act="next"]', modal);
     let cur = 0;
-    function showStep(i, { scroll = true } = {}) {
-      const groups = def.schema; cur = Math.max(0, Math.min(groups.length - 1, i));
-      const g = groups[cur];
-      scroller.innerHTML = '';
-      if (notice) scroller.append(el('div', { class: 'ip-note', text: notice }));
-      const pane = el('div', { class: 'ip-pane ip-fields' });
-      if (g.help) pane.append(el('p', { class: 'ip-hint', text: g.help }));
-      g.fields.forEach((f) => pane.append(buildField(f)));
-      scroller.append(pane); scroller.scrollTop = 0;
-      stepEl.textContent = `Step ${cur + 1} of ${groups.length}`;
+    /* ----- optional sections: every step can be switched off (except the essential ones) ----- */
+    const groupsAll = def.schema;
+    const switchField = (g) => (g.fields[0] && g.fields[0].type === 'toggle' ? g.fields[0] : null);   /* template's own "Show … section" toggle */
+    const lockedStep = (g) => g === groupsAll[0] || g.target === 'footer' || g.target === '#hero' || g.locked === true
+      || (def.required || []).some((p) => g.fields.some((f) => f.path === p));
+    const offList = () => (state._off = Array.isArray(state._off) ? state._off : []);
+    const isOn = (g) => { if (lockedStep(g)) return true; const t = switchField(g); return t ? !!getPath(state, t.path) : !offList().includes(g.target); };
+    const setOn = (g, on) => {
+      const t = switchField(g);
+      if (t) setPath(state, t.path, on);
+      else state._off = offList().filter((x) => x !== g.target).concat(on ? [] : [g.target]);
+      changed(); applySkips(frame, state);
+    };
+    const activeIdx = () => groupsAll.map((g, i) => i).filter((i) => isOn(groupsAll[i]));
+    const stepFrom = (i, dir) => { const a = activeIdx(); const nxt = dir > 0 ? a.find((k) => k > i) : [...a].reverse().find((k) => k < i); return nxt == null ? i : nxt; };
+    const headEl = $('.ip-edit__head', modal);
+    function paintChrome() {
+      const g = groupsAll[cur], act = activeIdx(), on = isOn(g);
+      const pos = act.indexOf(cur) + 1;
+      stepEl.textContent = on ? `Step ${pos} of ${act.length}` : `Section hidden · ${act.length} steps in your invitation`;
       headTitle.textContent = cleanTitle(g.title);
-      barFill.style.width = `${((cur + 1) / groups.length) * 100}%`;
-      rail.querySelectorAll('button').forEach((b, k) => { b.classList.toggle('on', k === cur); if (k === cur) b.scrollIntoView({ block: 'nearest', inline: 'center' }); });
-      prevBtn.disabled = cur === 0; prevBtn.style.display = cur === 0 ? 'none' : '';
-      const last = cur === groups.length - 1;
+      barFill.style.width = `${(Math.max(pos, 0) / act.length) * 100}%`;
+      rail.querySelectorAll('button').forEach((b, k) => { b.classList.toggle('on', k === cur); b.classList.toggle('off', !isOn(groupsAll[k])); if (k === cur) b.scrollIntoView({ block: 'nearest', inline: 'center' }); });
+      const first = act[0] === cur || (!on && !act.some((k) => k < cur)), last = act[act.length - 1] === cur || (!on && !act.some((k) => k > cur));
+      prevBtn.disabled = first; prevBtn.style.display = first ? 'none' : '';
       nextBtn.innerHTML = last ? 'Publish &amp; get link' : `Next${SVG(IC.arrow)}`;
       nextBtn.dataset.last = last ? '1' : '';
-      if (scroll) goToTarget(g.target);
+      const old = $('.ip-sw', headEl); if (old) old.remove();
+      if (!lockedStep(g)) {
+        const sw = el('label', { class: 'ip-sw', title: 'Show or hide this section in your invitation' }, el('input', { type: 'checkbox', 'aria-label': 'Include this section' }), el('i'), el('span', { text: on ? 'Included' : 'Hidden' }));
+        const cb = $('input', sw); cb.checked = on;
+        cb.addEventListener('change', () => {
+          setOn(g, cb.checked);
+          const pane = $('.ip-pane', scroller); if (pane) pane.classList.toggle('is-off', !cb.checked);
+          if (cb.checked) goToTarget(g.target);
+          paintChrome();
+        });
+        headEl.append(sw);
+      }
+    }
+    function showStep(i, { scroll = true } = {}) {
+      cur = Math.max(0, Math.min(groupsAll.length - 1, i));
+      const g = groupsAll[cur], own = switchField(g);
+      scroller.innerHTML = '';
+      if (notice) scroller.append(el('div', { class: 'ip-note', text: notice }));
+      const pane = el('div', { class: 'ip-pane ip-fields' + (isOn(g) ? '' : ' is-off') });
+      if (!isOn(g)) pane.append(el('p', { class: 'ip-offnote', text: 'This section is hidden, so guests will not see it. Switch it on (top right) to edit it again. Your text is kept.' }));
+      if (g.help) pane.append(el('p', { class: 'ip-hint', text: g.help }));
+      g.fields.forEach((f) => { if (f !== own || lockedStep(g)) pane.append(buildField(f)); });
+      scroller.append(pane); scroller.scrollTop = 0;
+      paintChrome();
+      if (scroll && isOn(g)) goToTarget(g.target);
     }
     function renderForm(keep) {
       rail.innerHTML = '';
@@ -598,8 +672,8 @@
       });
       showStep(keep ? cur : 0, { scroll: false });
     }
-    prevBtn.addEventListener('click', () => showStep(cur - 1));
-    nextBtn.addEventListener('click', () => { if (nextBtn.dataset.last) openSheet(); else showStep(cur + 1); });
+    prevBtn.addEventListener('click', () => showStep(stepFrom(cur, -1)));
+    nextBtn.addEventListener('click', () => { if (nextBtn.dataset.last) openSheet(); else showStep(stepFrom(cur, 1)); });
 
     /* ----- publish sheet ----- */
     const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
@@ -781,6 +855,9 @@
     async function publish(slug) {
       const missing = (def.required || []).filter((p) => !String(getPath(state, p) || '').trim());
       if (missing.length) throw new Error('Please fill in: ' + missing.map((p) => (def.requiredLabels || {})[p] || p).join(', '));
+      const wa = String(state.rsvpWhatsapp || '').trim(), em = String(state.rsvpEmail || '').trim();
+      if (wa && waDigits(wa).length < 11) throw new Error('RSVP WhatsApp number looks incomplete. Use country code + number, e.g. 98765 43210.');
+      if (em && !EMAIL_OK.test(em)) throw new Error('RSVP email address is not valid.');
       const user = await currentUser();
       const payload = clone(state);
       const title = def.title ? def.title(payload) : def.name;
@@ -970,6 +1047,7 @@
 
   window.InvitationPlatform = {
     register, loadTemplate, entryUrl, mergeData, getInvitation, saveRsvp, listRsvps, upload,
+    applySkips, notifyHost, waLink, waDigits,
     openEditor, renderGrid, shareUrl, config: CFG,
   };
 

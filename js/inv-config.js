@@ -25,6 +25,9 @@ window.INV_CONFIG = {
     serviceId: 'service_gsv4gjg',
     templateId: 'template_yev5gar',
     publicKey: 'r7zSVKUmSE0pTaX4I',
+    // 2nd EmailJS template used to e-mail each RSVP to the host. Create it in EmailJS (see SETUP-RSVP.md), then paste its id here.
+    // Leave '' and RSVP e-mails are skipped (replies are still saved under "View RSVPs").
+    rsvpTemplateId: '',
   },
   // Private collection where creator emails are stored (clients can write, never read)
   leadsCollection: 'invitationLeads',

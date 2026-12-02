@@ -42,7 +42,7 @@ InvitationPlatform.register({
       { time: '08:00 PM', title: 'Celebration', desc: 'Music, dancing and memories under the stars.', icon: 'celebration' },
     ],
 
-    rsvp: { enabled: true, deadline: '30 November 2026', maxGuests: 6 },
+    rsvp: { enabled: true, deadline: '', maxGuests: 6 },
     music: { url: '' },
     thanks: { title: 'Thank You For Being Part of Our Story', message: 'Your presence is the greatest gift. We cannot wait to celebrate with you.' },
 
@@ -114,7 +114,7 @@ InvitationPlatform.register({
     ] },
     { title: '✉️ RSVP', target: '#rsvp', fields: [
       { path: 'rsvp.enabled', label: 'Collect RSVPs', type: 'toggle' },
-      { path: 'rsvp.deadline', label: 'Reply by', type: 'text', max: 40, placeholder: '30 November 2026' },
+      { path: 'rsvp.deadline', label: 'Reply by', type: 'text', max: 40, placeholder: 'e.g. 10 March 2027' },
       { path: 'rsvp.maxGuests', label: 'Max guests per reply', type: 'number', min: 1, maxValue: 20 },
     ] },
     { title: '🎵 Music', fields: [

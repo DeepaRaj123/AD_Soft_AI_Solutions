@@ -235,8 +235,10 @@ section:nth-of-type(even):not(#couple):not(#hero) {
 /* date */
 .scratch {
     position: relative;
-    width: 300px;
-    height: 118px;
+    width: min(300px, 100%);
+    aspect-ratio: 300 / 118;
+    height: auto;
+    box-sizing: border-box;
     margin: 0 auto 8px;
     border-radius: 14px;
     border: 2px solid var(--gold);
@@ -267,6 +269,9 @@ section:nth-of-type(even):not(#couple):not(#hero) {
 .scratch canvas {
     position: absolute;
     inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
     touch-action: none;
     cursor: grab;
     transition: opacity .8s
@@ -275,13 +280,17 @@ section:nth-of-type(even):not(#couple):not(#hero) {
 .cd {
     display: flex;
     justify-content: center;
-    gap: 12px;
-    margin-top: 16px
+    gap: clamp(6px, 2.5vw, 12px);
+    width: min(300px, 100%);
+    margin: 16px auto 0;
+    box-sizing: border-box
 }
 
 .cd div {
-    min-width: 62px;
-    padding: 8px 4px;
+    flex: 1 1 0;
+    min-width: 0;
+    max-width: 70px;
+    padding: 8px 2px;
     border-radius: 10px;
     background: var(--deep);
     color: var(--goldl);
@@ -1021,3 +1030,32 @@ footer a {
         transition: none
     }
 }
+
+/* ---- alignment fixes: scratch card, countdown, couple, arch ---- */
+.scratch { width: min(300px, 100%); height: auto; aspect-ratio: 300 / 118; max-width: 100% }
+.scratch canvas { width: 100%; height: 100%; display: block }
+.scratch .d { text-align: center; padding: 0 10px }
+.d b { font-size: clamp(1.1rem, 5.4vw, 1.5rem); line-height: 1.2 }
+.d span { font-size: clamp(.9rem, 3.8vw, 1.05rem) }
+.cd { width: min(340px, 100%); margin-left: auto; margin-right: auto; gap: clamp(6px, 2.4vw, 12px) }
+.cd div { flex: 1 1 0; min-width: 0; max-width: 76px; padding: 8px 2px }
+.cd div { font-size: clamp(1.05rem, 5.2vw, 1.4rem) }
+.cd small { font-size: clamp(.65rem, 2.8vw, .75rem) }
+section { padding-left: max(18px, calc(50% - 250px)); padding-right: max(18px, calc(50% - 250px)) }
+#journey { padding-left: 0 !important; padding-right: 0 !important }
+#couple { padding: 0 !important }
+
+/* couple photos: scale with the screen and stay centred */
+.stage { --pw: min(170px, 42vw) }
+.person { width: var(--pw); height: calc(var(--pw) * 1.36); border-radius: calc(var(--pw) / 2) calc(var(--pw) / 2) 14px 14px; font-size: clamp(.65rem, 2.8vw, .8rem) }
+.person span { padding: 8px 4px; text-align: center }
+.person.p1 { margin-left: calc(var(--pw) * -1 - 6px) !important }
+.person.p2 { margin-left: 6px !important }
+#couple h2 { padding: 0 16px }
+.pn { padding: 0 16px; font-size: clamp(1.6rem, 7vw, 2.2rem) }
+
+.arch { width: min(260px, calc(100% - 36px)); height: auto; aspect-ratio: 260 / 300 }
+.a1 { left: -14px } .a2 { right: -14px } .a3 { right: 8px }
+.tl { padding-left: 42px }
+.tli { padding: 12px 14px }
+.tli::before { left: -42px }

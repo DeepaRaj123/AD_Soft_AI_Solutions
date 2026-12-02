@@ -391,6 +391,9 @@
       setText($('#successTitle'), declines ? 'We Will Miss You' : 'Thank You');
       setText($('#successText'), declines ? `Thank you for letting us know, ${first}. You will be in our hearts on our special day.` : `We are delighted you can join us, ${first}. Your RSVP has been received.`);
       const ok = $('#rsvpSuccess'); ok.hidden = false; ok.focus();
+      /* optional: let the guest also message the host on WhatsApp (host number set in the editor) */
+      const wa = $('#rsvpWa'); let num = String((D && D.rsvpWhatsapp) || '').replace(/\D/g, '').replace(/^0+/, ''); if (num.length === 10) num = '91' + num;
+      if (wa) { if (num.length >= 11) { wa.href = 'https://wa.me/' + num + '?text=' + encodeURIComponent(`Hi! This is ${data.name}. ${declines ? 'Sorry, I cannot attend.' : 'Joyfully attending with ' + data.guests + ' guest(s).'} RSVP for ${D.groom || ''} & ${D.bride || ''}.`); wa.hidden = false; } else wa.hidden = true; }
       toast('Your RSVP has been sent.');
     } catch (err) {
       toast(err.message === 'Timed out' || !err.message ? 'Something went wrong. Please try again.' : err.message);
