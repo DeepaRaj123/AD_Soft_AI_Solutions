@@ -1785,3 +1785,26 @@ button.ip-chip {
     min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   }
 }
+
+/* =========================================================
+   Section on/off switch, hidden-section state, header layout
+   ========================================================= */
+.ip-edit__head { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; align-items: center; }
+.ip-edit__step { grid-column: 1; }
+.ip-edit__head h3 { grid-column: 1; min-width: 0; overflow-wrap: anywhere; }
+.ip-edit__bar { grid-column: 1 / -1; }
+.ip-sw { grid-column: 2; grid-row: 1 / span 2; display: inline-flex; align-items: center; gap: 8px; cursor: pointer; font-size: 12.5px; font-weight: 600; color: var(--ip-green); user-select: none; }
+.ip-sw input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.ip-sw i { position: relative; width: 38px; height: 22px; border-radius: 22px; background: #c9cfc6; transition: background .2s; flex: none; }
+.ip-sw i::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.3); transition: transform .2s; }
+.ip-sw input:checked + i { background: var(--ip-green); }
+.ip-sw input:checked + i::after { transform: translateX(16px); }
+.ip-sw input:focus-visible + i { outline: 2px solid var(--ip-green); outline-offset: 2px; }
+.ip-sw span { min-width: 3.9em; color: #5d655a; }
+.ip-pane.is-off > *:not(.ip-offnote) { opacity: .42; pointer-events: none; filter: grayscale(.4); }
+.ip-offnote { padding: 11px 14px; margin: 4px 0 6px; border-radius: 12px; background: #fff7e0; color: #6b5200; font-size: 13px; }
+.ip-rail button.off { opacity: .45; }
+.ip-rail button.off span::after { content: " (off)"; }
+/* footer no longer looks like it hides the last field: soft edge + room to scroll */
+.ip-edit__foot { box-shadow: 0 -10px 14px -12px rgba(0,0,0,.18); position: relative; z-index: 1; }
+.ip-edit__scroll { padding-bottom: 40px; }

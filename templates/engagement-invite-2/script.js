@@ -48,18 +48,22 @@ addEventListener('scroll', par, { passive: true }); par();
 /* ---------- gift + RSVP ---------- */
 $('#cp').onclick = async () => { try { await navigator.clipboard.writeText($('#upi').textContent); $('#cp').textContent = 'Copied ✓' } catch (e) { $('#cp').textContent = 'Select & copy above' } };
 $('#rg').innerHTML = [1, 2, 3, 4, 5].map(n => `<option value="${n}">${n}${n === 5 ? '+' : ''} guest${n > 1 ? 's' : ''}</option>`).join('');
+const waNum = v => { let d = String(v || '').replace(/\D/g, '').replace(/^0+/, ''); if (d.length === 10) d = '91' + d; return d.length >= 11 ? d : '' };
+function waUrl(D, n) { const num = waNum(D.rsvpWhatsapp || D.whatsapp); if (!num) return ''; const t = `Hi! This is ${n}. ${$('#ra').selectedOptions[0].text} — ${$('#rg').selectedOptions[0].text}. Engagement of ${D.bride} & ${D.groom}, ${INV.fmt.long(D.date)}.`; return 'https://wa.me/' + num + '?text=' + encodeURIComponent(t) }
 $('#rb').onclick = async () => {
   const D = INV.data || {}, n = $('#rn').value.trim(), m = $('#rm');
+  const old = $('#rw'); if (old) old.remove();
   if (!n) { m.textContent = 'Please enter your name.'; return }
   const btn = $('#rb'); btn.disabled = true; m.textContent = 'Sending…';
+  const wa = waUrl(D, n);
+  const addWa = txt => { if (!wa) return; m.insertAdjacentHTML('afterend', `<a class="btn" id="rw" href="${wa}" target="_blank" rel="noopener" style="justify-self:center;margin-top:10px">${txt}</a>`) };
   try {
     await INV.rsvp({ name: n, attendance: $('#ra').value, guests: +$('#rg').value });
     m.textContent = 'Thank you! Your reply has been sent ♥'; $('#rn').value = '';
+    addWa('Also send on WhatsApp');
   } catch (e) {
-    if (D.whatsapp) {
-      const t = `Hi! This is ${n}. ${$('#ra').selectedOptions[0].text} — ${$('#rg').selectedOptions[0].text}. Engagement of ${D.bride} & ${D.groom}, ${INV.fmt.long(D.date)}.`;
-      m.textContent = 'Opening WhatsApp to send your reply…'; location.href = 'https://wa.me/' + String(D.whatsapp).replace(/\D/g, '') + '?text=' + encodeURIComponent(t)
-    } else m.textContent = 'Sorry, we could not send your reply. Please try again.';
+    if (wa) { m.textContent = 'We could not save your reply online. Please send it on WhatsApp:'; addWa('Send RSVP on WhatsApp') }
+    else m.textContent = 'Sorry, we could not send your reply. Please try again.';
   }
   btn.disabled = false;
 };
