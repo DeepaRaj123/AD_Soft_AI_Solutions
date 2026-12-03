@@ -66,7 +66,7 @@ $('#rs').onsubmit = async e => {
   const p = { name: $('#rn').value.trim(), attendance: $('#ra').value, guests: +$('#rg').value || 1, message: $('#rm').value.trim() };
   try { await INV.rsvp(p); $('#rs').style.display = 'none'; $('#thx').style.display = 'block' }
   catch (er) {
-    if (D.whatsapp) { const t = 'Vanakkam! ' + p.name + ': ' + p.attendance + ' (' + p.guests + ' guest/s). ' + p.message; open('https://wa.me/' + String(D.whatsapp).replace(/\D/g, '') + '?text=' + encodeURIComponent(t), '_blank') }
+    if ((D.rsvpWhatsapp||D.whatsapp)) { const t = 'Vanakkam! ' + p.name + ': ' + p.attendance + ' (' + p.guests + ' guest/s). ' + p.message; open('https://wa.me/' + String((D.rsvpWhatsapp||D.whatsapp)).replace(/\D/g, '') + '?text=' + encodeURIComponent(t), '_blank') }
     else err.textContent = 'Sorry, we could not send your reply. Please try again.'
   }
   btn.disabled = false

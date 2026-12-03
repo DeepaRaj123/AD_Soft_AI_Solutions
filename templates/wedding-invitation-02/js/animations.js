@@ -9,7 +9,7 @@
     // progress bar
     const bar = document.createElement('div'); bar.id = 'bar'; document.body.append(bar);
     // dock nav
-    const S = all('section'), map = [['Date', 1], ['Events', 3], ['Journey', 5], ['RSVP', 7], ['Venue', 8]];
+    const S = all('section'), map = [['Date', 1], ['Events', 3], ['Journey', 5], ['Join Us?', 7], ['Venue', 8]];
     S.forEach((s, i) => s.id = 's' + i);
     const dock = document.createElement('nav'); dock.className = 'dock'; dock.innerHTML = map.map(m => `<a href="#s${m[1]}">${m[0]}</a>`).join(''); document.body.append(dock);
     function onScroll() {

@@ -76,7 +76,7 @@
     <select name="attending"><option value="Yes">Joyfully accepting</option><option value="No">Regretfully declining</option></select>
     <input name="guests" type="number" min="1" max="10" value="1" aria-label="Number of guests">
     <textarea name="message" rows="2" placeholder="A message for the couple (optional)" maxlength="300"></textarea>
-    <button class="btn" type="submit">Send RSVP</button>
+    <button class="btn" type="submit">Send Reply</button>
   </form>
   <p id="success" role="status"></p>
 </section>
@@ -84,7 +84,7 @@
 <footer>
   <div class="script" data-bind="coupleLine"></div>
   <p style="margin:.6rem 0 1.2rem;font-weight:300" data-bind="closingLine"></p>
-  <a class="btn" id="wa" style="background:#fff;color:#3b1a6b" target="_blank" rel="noopener" hidden>RSVP on WhatsApp</a>
+  <a class="btn" id="wa" style="background:#fff;color:#3b1a6b" target="_blank" rel="noopener" hidden>Reply on WhatsApp</a>
 </footer>
 <audio id="audio" loop preload="none"></audio>
 <script src="js/template.js"></script>

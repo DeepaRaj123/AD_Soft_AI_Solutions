@@ -102,7 +102,7 @@ InvitationPlatform.register({
       { path: 'mapsUrl', label: 'Google Maps link', type: 'url' },
       { path: 'venueImage', label: 'Venue photo', type: 'image' },
     ] },
-    { title: 'Journey & RSVP', target: '#sec-journey', fields: [
+    { title: 'Journey & Join Us?', target: '#sec-journey', fields: [
       { path: 'journeyTitle', label: 'Journey heading', type: 'text', max: 80 },
       { path: 'journeyMessage', label: 'Journey introduction', type: 'text', max: 180 },
       { path: 'journey.0.title', label: 'Journey 1 heading', type: 'text', max: 60 },
@@ -115,8 +115,8 @@ InvitationPlatform.register({
       { path: 'journey.3.description', label: 'Journey 4 message', type: 'textarea', rows: 2, max: 120 },
       { path: 'dressCodeTitle', label: 'Dress-code heading', type: 'text', max: 60 },
       { path: 'dressCodeMessage', label: 'Dress-code message', type: 'text', max: 120 },
-      { path: 'rsvpTitle', label: 'RSVP heading', type: 'text', max: 60 },
-      { path: 'invitationMessage', label: 'RSVP message', type: 'textarea', rows: 3, max: 240 },
+      { path: 'rsvpTitle', label: '"Join Us?" heading', type: 'text', max: 60 },
+      { path: 'invitationMessage', label: '"Join Us?" message', type: 'textarea', rows: 3, max: 240 },
       { path: 'rsvpYesLabel', label: 'Accept button', type: 'text', max: 40 },
       { path: 'rsvpNoLabel', label: 'Decline button', type: 'text', max: 40 },
       { path: 'galleryTitle', label: 'Photo-gallery heading', type: 'text', max: 80 },

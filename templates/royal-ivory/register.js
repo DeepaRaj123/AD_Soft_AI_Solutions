@@ -51,7 +51,7 @@ InvitationPlatform.register({
     labels: {
       heroEyebrow: 'The Wedding Of', countdownTitle: 'Counting Down To Forever', detailsTitle: 'Wedding Details',
       timelineTitle: 'Order Of The Day', galleryTitle: 'Moments Together', mapSectionTitle: 'The Venue',
-      rsvpTitle: 'RSVP', closingEyebrow: 'With Love & Gratitude',
+      rsvpTitle: 'Join Us?', closingEyebrow: 'With Love & Gratitude',
     },
   },
 
@@ -77,7 +77,7 @@ InvitationPlatform.register({
       { path: 'gallery', label: 'Gallery', type: 'gallery', max: 12 },
       { path: 'closingImage', label: 'Closing photo', type: 'image' },
     ] },
-    { title: '💒 Ceremony', target: '#details', fields: [
+    { title: '💒 Ceremony', target: '#ceremony-card', fields: [
       { path: 'ceremony.title', label: 'Heading', type: 'text', max: 40 },
       { path: 'ceremony.date', label: 'Date (leave empty = wedding date)', type: 'date' },
       { path: 'ceremony.time', label: 'Time', type: 'text', max: 30, placeholder: '10:30 AM' },
@@ -85,7 +85,7 @@ InvitationPlatform.register({
       { path: 'ceremony.address', label: 'Full address', type: 'textarea', rows: 2, max: 200 },
       { path: 'ceremony.mapQuery', label: 'Maps link target (optional)', type: 'text', max: 200, hint: 'Exact place name or "lat,lng" for the Directions button.' },
     ] },
-    { title: '🥂 Reception', target: '#details', fields: [
+    { title: '🥂 Reception', target: '#reception-card', fields: [
       { path: 'reception.title', label: 'Heading', type: 'text', max: 40 },
       { path: 'reception.date', label: 'Date (leave empty = wedding date)', type: 'date' },
       { path: 'reception.time', label: 'Time', type: 'text', max: 30, placeholder: '06:30 PM' },
@@ -112,8 +112,8 @@ InvitationPlatform.register({
       { path: 'map.coordinates', label: 'Or coordinates (optional)', type: 'text', placeholder: '13.0604,80.2496' },
       { path: 'map.url', label: '"Open in Google Maps" link (optional)', type: 'url' },
     ] },
-    { title: '✉️ RSVP', target: '#rsvp', fields: [
-      { path: 'rsvp.enabled', label: 'Collect RSVPs', type: 'toggle' },
+    { title: '✉️ Join Us?', target: '#rsvp', fields: [
+      { path: 'rsvp.enabled', label: 'Collect guest replies', type: 'toggle' },
       { path: 'rsvp.deadline', label: 'Reply by', type: 'text', max: 40, placeholder: 'e.g. 10 March 2027' },
       { path: 'rsvp.maxGuests', label: 'Max guests per reply', type: 'number', min: 1, maxValue: 20 },
     ] },
@@ -135,7 +135,7 @@ InvitationPlatform.register({
       { path: 'labels.timelineTitle', label: 'Timeline title', type: 'text', max: 60 },
       { path: 'labels.galleryTitle', label: 'Gallery title', type: 'text', max: 60 },
       { path: 'labels.mapSectionTitle', label: 'Map title', type: 'text', max: 60 },
-      { path: 'labels.rsvpTitle', label: 'RSVP title', type: 'text', max: 60 },
+      { path: 'labels.rsvpTitle', label: '"Join Us?" title', type: 'text', max: 60 },
       { path: 'labels.closingEyebrow', label: 'Closing small title', type: 'text', max: 40 },
     ] },
   ],

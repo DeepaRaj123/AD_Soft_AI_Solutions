@@ -32,8 +32,8 @@
 
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-  <script src="js/inv-config.js?v=20261202a"></script>
-  <script src="js/inv-platform.js?v=20261202a"></script>
+  <script src="js/inv-config.js?v=20261203a"></script>
+  <script src="js/inv-platform.js?v=20261203a"></script>
   <script>
   (async () => {
     const P = window.InvitationPlatform;
@@ -56,20 +56,45 @@
     document.title = (doc.title ? doc.title + ' · ' : '') + 'Wedding Invitation';
     const base = new URL('.', document.baseURI).href;
 
+    /* After a reply is saved: open WhatsApp with the reply pre-filled for the host (guest only taps Send). */
+    const openWhatsApp = (p) => {
+      try {
+        const lines = [`Hello! I'm ${p.name || 'a guest'}.`, 'I have replied to your invitation.'];
+        if (p.attendance) lines.push(`Reply: ${p.attendance}`);
+        if (p.guests) lines.push(`Guests: ${p.guests}`);
+        if (p.phone) lines.push(`Phone: ${p.phone}`);
+        if (p.message) lines.push(`Message: ${p.message}`);
+        const url = P.waLink(data.rsvpWhatsapp || data.whatsapp, lines.join('\n'));
+        if (!url) return;
+        const w = window.open(url, '_blank');
+        if (w) return;
+        /* popup blocked: show a one-tap button instead */
+        const old = document.getElementById('wa-fallback'); if (old) old.remove();
+        const a = document.createElement('a');
+        a.id = 'wa-fallback'; a.href = url; a.target = '_blank'; a.rel = 'noopener';
+        a.textContent = 'Send your reply on WhatsApp';
+        a.style.cssText = 'position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:99999;background:#25d366;color:#fff;font:600 15px system-ui,sans-serif;padding:13px 22px;border-radius:999px;text-decoration:none;box-shadow:0 8px 24px rgba(0,0,0,.3)';
+        a.addEventListener('click', () => setTimeout(() => a.remove(), 300));
+        document.body.append(a);
+        setTimeout(() => a.remove(), 20000);
+      } catch (e) { console.warn('WhatsApp open failed', e); }
+    };
+
     window.addEventListener('message', async (e) => {
       if (e.source !== frame.contentWindow || e.origin !== location.origin) return;
       const m = e.data || {};
       if (m.type === 'inv:ready') {
         frame.contentWindow.postMessage({ type: 'inv:data', data, base }, location.origin);
-        P.applySkips(frame, data); setTimeout(() => P.applySkips(frame, data), 400);
+        P.applySkips(frame, data); P.applySkipsRetry(frame, data);
         frame.hidden = false; state.remove();
       } else if (m.type === 'inv:rsvp') {
         let res = { type: 'inv:rsvp:result', id: m.id, ok: true };
-        try { await P.saveRsvp(id, m.payload || {}); P.notifyHost(data, m.payload || {}, id).catch((x) => console.warn('RSVP e-mail not sent', x)); }
+        try { await P.saveRsvp(id, m.payload || {}); P.notifyHost(data, m.payload || {}, id).catch((x) => console.warn('RSVP e-mail not sent', x)); openWhatsApp(m.payload || {}); }
         catch (err) { console.error(err); res = { type: 'inv:rsvp:result', id: m.id, ok: false, error: 'Could not send your RSVP. Please try again.' }; }
         frame.contentWindow.postMessage(res, location.origin);
       }
     });
+    frame.addEventListener('load', () => P.applySkipsRetry(frame, data));
     frame.src = P.entryUrl(def) + '?embed=live';
   })();
   </script>

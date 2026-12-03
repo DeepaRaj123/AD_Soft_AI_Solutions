@@ -73,9 +73,9 @@ $('#rs').onsubmit = async e => {
     await INV.rsvp({ name: n, attendance: f.get('a'), guests: +f.get('g') || 1, message: f.get('m') || '' });
     m.textContent = 'Thank you! Your reply has been sent ♥'; e.target.reset();
   } catch (err) {
-    if (D.whatsapp) {
+    if ((D.rsvpWhatsapp||D.whatsapp)) {
       const t = `Hello! ${n}: ${f.get('a') === 'Joyfully Accepts' ? 'Joyfully attending' : 'Unable to attend'} (${f.get('g')} guest/s). ${f.get('m') || ''}`;
-      m.textContent = 'Opening WhatsApp to send your reply…'; window.open('https://wa.me/' + String(D.whatsapp).replace(/\D/g, '') + '?text=' + encodeURIComponent(t), '_blank')
+      m.textContent = 'Opening WhatsApp to send your reply…'; window.open('https://wa.me/' + String((D.rsvpWhatsapp||D.whatsapp)).replace(/\D/g, '') + '?text=' + encodeURIComponent(t), '_blank')
     } else m.textContent = 'Sorry, we could not send your reply. Please try again.'
   }
   btn.disabled = false;

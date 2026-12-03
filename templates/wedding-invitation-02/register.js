@@ -35,7 +35,7 @@
         { title: 'Forever begins', image: './assets/reception.jpeg' }
       ],
       giftOn: true, giftTitle: 'Gift Blessings', giftText: 'Your presence is our greatest gift. If you wish to bless us further:', upi: 'priya.arjun@upi',
-      rsvpOn: true, rsvpTitle: 'RSVP', rsvpSub: 'Kindly let us know you’re coming', rsvpThanks: 'Thank you! Your RSVP is noted.', whatsapp: '',
+      rsvpOn: true, rsvpTitle: 'Join Us?', rsvpSub: 'Kindly let us know you’re coming', rsvpThanks: 'Thank you! Your reply is noted.', whatsapp: '',
       venueTitle: 'Venue', venueName: 'Sri Rajam Mahal', venueAddress: 'Anna Salai, Chennai', mapQuery: '', mapLink: '',
       heroBg: './assets/bg.jpg', envelopeArt: './assets/envelope.jpg', flowerTL: './assets/flower-tl.png', flowerTR: './assets/flower-tr.png', flowerBL: './assets/flower-bl.png',
       music: ''
@@ -92,12 +92,12 @@
         { type: 'textarea', path: 'giftText', label: 'Message', max: 160 },
         { type: 'text', path: 'upi', label: 'UPI ID', max: 60 }
       ] },
-      { title: 'RSVP', target: '#rsvp', fields: [
-        { type: 'toggle', path: 'rsvpOn', label: 'Show RSVP section' },
+      { title: 'Join Us?', target: '#rsvp', fields: [
+        { type: 'toggle', path: 'rsvpOn', label: 'Show "Join Us?" section' },
         { type: 'text', path: 'rsvpTitle', label: 'Heading', max: 30 },
         { type: 'text', path: 'rsvpSub', label: 'Sub heading', max: 80 },
         { type: 'text', path: 'rsvpThanks', label: 'Thank-you message', max: 100 },
-        { type: 'text', path: 'whatsapp', label: 'WhatsApp number (optional backup)', placeholder: '919999999999', max: 15, hint: 'Country code + number, digits only. Used only if online RSVP cannot be saved.' }
+        { type: 'text', path: 'whatsapp', label: 'WhatsApp number (optional backup)', placeholder: '919999999999', max: 15, hint: 'Country code + number, digits only. Used only if online reply cannot be saved.' }
       ] },
       { title: 'Venue & Map', target: '#venue', fields: [
         { type: 'text', path: 'venueTitle', label: 'Heading', max: 30 },

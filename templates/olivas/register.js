@@ -154,16 +154,16 @@ InvitationPlatform.register({
       { path: 'gallery', label: 'Gallery photos', type: 'gallery', max: 12 },
       { path: 'music.url', label: 'Background music', type: 'audio', hint: 'Use music you have the rights to.' },
     ] },
-    { title: '📍 Venue & RSVP', target: '#venue', fields: [
+    { title: '📍 Venue & Join Us?', target: '#venue', fields: [
       { path: 'venueEyebrow', label: 'Venue eyebrow', type: 'text', max: 60 },
       { path: 'venueTitle', label: 'Venue heading', type: 'text', max: 80 },
       { path: 'venueName', label: 'Venue name', type: 'text', max: 100 },
       { path: 'venueAddress', label: 'Address', type: 'textarea', rows: 2, max: 200 },
       { path: 'mapQuery', label: 'Google Maps search', type: 'text', max: 200, hint: 'Venue name and city.' },
-      { path: 'rsvpEnabled', label: 'Show RSVP form', type: 'toggle' },
-      { path: 'rsvpEyebrow', label: 'RSVP eyebrow', type: 'text', max: 60 },
-      { path: 'rsvpTitle', label: 'RSVP heading', type: 'text', max: 80 },
-      { path: 'rsvpMessage', label: 'RSVP message', type: 'textarea', rows: 2, max: 200 },
+      { path: 'rsvpEnabled', label: 'Show "Join Us?" form', type: 'toggle' },
+      { path: 'rsvpEyebrow', label: '"Join Us?" eyebrow', type: 'text', max: 60 },
+      { path: 'rsvpTitle', label: '"Join Us?" heading', type: 'text', max: 80 },
+      { path: 'rsvpMessage', label: '"Join Us?" message', type: 'textarea', rows: 2, max: 200 },
     ] },
     { title: '🎨 Style & closing', target: '#home', fields: [
       { path: 'primaryColor', label: 'Rose colour', type: 'color' },

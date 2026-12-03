@@ -38,7 +38,7 @@
         { title: 'Forever begins', desc: 'Bismillah, here we go.', image: './assets/butterfly.webp' }
       ],
       giftOn: true, giftTitle: 'A gift of blessings', giftText: 'Your duas are the greatest gift. If you wish to bless us further:', upi: 'ayesha.imran@upi',
-      rsvpOn: true, rsvpTitle: 'RSVP', rsvpSub: 'Let us know you are coming', whatsapp: '',
+      rsvpOn: true, rsvpTitle: 'Join Us?', rsvpSub: 'Let us know you are coming', whatsapp: '',
       venueTitle: 'Venue', venueName: 'Al Noor Banquet Hall', venueAddress: 'Anna Salai, Chennai, Tamil Nadu', mapQuery: '', mapLink: '',
       music: ''
     },
@@ -102,11 +102,11 @@
         { type: 'textarea', path: 'giftText', label: 'Message', max: 160 },
         { type: 'text', path: 'upi', label: 'UPI ID', max: 60 }
       ] },
-      { title: 'RSVP', target: '#rsvp', fields: [
-        { type: 'toggle', path: 'rsvpOn', label: 'Show RSVP section' },
+      { title: 'Join Us?', target: '#rsvp', fields: [
+        { type: 'toggle', path: 'rsvpOn', label: 'Show "Join Us?" section' },
         { type: 'text', path: 'rsvpTitle', label: 'Heading', max: 30 },
         { type: 'text', path: 'rsvpSub', label: 'Sub heading', max: 80 },
-        { type: 'text', path: 'whatsapp', label: 'WhatsApp number (optional backup)', placeholder: '919999999999', max: 15, hint: 'Country code + number, digits only. Used only if online RSVP cannot be saved.' }
+        { type: 'text', path: 'whatsapp', label: 'WhatsApp number (optional backup)', placeholder: '919999999999', max: 15, hint: 'Country code + number, digits only. Used only if online reply cannot be saved.' }
       ] },
       { title: 'Venue & Map', target: '#venue', fields: [
         { type: 'text', path: 'venueTitle', label: 'Heading', max: 30 },

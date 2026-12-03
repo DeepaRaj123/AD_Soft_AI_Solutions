@@ -338,7 +338,7 @@
      ========================================================= */
   const pending = new Map();
   function sendRsvp(payload) {
-    if (!hasParent) return Promise.reject(new Error('Open this invitation from its link to RSVP.'));
+    if (!hasParent) return Promise.reject(new Error('Open this invitation from its link to reply.'));
     return new Promise((res, rej) => {
       const id = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
       pending.set(id, { res, rej });
@@ -389,12 +389,9 @@
       form.hidden = true;
       const first = data.name.split(' ')[0];
       setText($('#successTitle'), declines ? 'We Will Miss You' : 'Thank You');
-      setText($('#successText'), declines ? `Thank you for letting us know, ${first}. You will be in our hearts on our special day.` : `We are delighted you can join us, ${first}. Your RSVP has been received.`);
+      setText($('#successText'), declines ? `Thank you for letting us know, ${first}. You will be in our hearts on our special day.` : `We are delighted you can join us, ${first}. Your reply has been received.`);
       const ok = $('#rsvpSuccess'); ok.hidden = false; ok.focus();
-      /* optional: let the guest also message the host on WhatsApp (host number set in the editor) */
-      const wa = $('#rsvpWa'); let num = String((D && D.rsvpWhatsapp) || '').replace(/\D/g, '').replace(/^0+/, ''); if (num.length === 10) num = '91' + num;
-      if (wa) { if (num.length >= 11) { wa.href = 'https://wa.me/' + num + '?text=' + encodeURIComponent(`Hi! This is ${data.name}. ${declines ? 'Sorry, I cannot attend.' : 'Joyfully attending with ' + data.guests + ' guest(s).'} RSVP for ${D.groom || ''} & ${D.bride || ''}.`); wa.hidden = false; } else wa.hidden = true; }
-      toast('Your RSVP has been sent.');
+      toast('Your reply has been sent.');
     } catch (err) {
       toast(err.message === 'Timed out' || !err.message ? 'Something went wrong. Please try again.' : err.message);
       btn.disabled = false; btn.classList.remove('is-loading');
@@ -418,7 +415,7 @@
       requestAnimationFrame(() => { const t = $(m.selector); if (t && !t.hidden) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
     } else if (m.type === 'inv:rsvp:result') {
       const p = pending.get(m.id);
-      if (p) { pending.delete(m.id); if (m.ok) p.res(); else p.rej(new Error(m.error || 'Could not send RSVP')); }
+      if (p) { pending.delete(m.id); if (m.ok) p.res(); else p.rej(new Error(m.error || 'Could not send reply')); }
     }
   });
   if (hasParent) window.parent.postMessage({ type: 'inv:ready' }, ORIGIN);

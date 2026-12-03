@@ -59,9 +59,9 @@ $('#rb').onclick = async () => {
     await INV.rsvp({ name: n, attendance: $('#ra').value, guests: +$('#rg').value });
     m.textContent = 'Thank you! Your reply has been sent ♥'; $('#rn').value = '';
   } catch (e) {
-    if (D.whatsapp) {
+    if ((D.rsvpWhatsapp||D.whatsapp)) {
       const t = `Hi! This is ${n}. ${$('#ra').selectedOptions[0].text} — ${$('#rg').selectedOptions[0].text}. Engagement of ${D.bride} & ${D.groom}, ${INV.fmt.long(D.date)}.`;
-      m.textContent = 'Opening WhatsApp to send your reply…'; location.href = 'https://wa.me/' + String(D.whatsapp).replace(/\D/g, '') + '?text=' + encodeURIComponent(t);
+      m.textContent = 'Opening WhatsApp to send your reply…'; location.href = 'https://wa.me/' + String((D.rsvpWhatsapp||D.whatsapp)).replace(/\D/g, '') + '?text=' + encodeURIComponent(t);
     } else m.textContent = 'Sorry, we could not send your reply. Please try again.';
   }
   btn.disabled = false;

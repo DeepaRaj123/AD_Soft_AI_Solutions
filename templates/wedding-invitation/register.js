@@ -47,7 +47,7 @@ InvitationPlatform.register({
     ],
     address: 'Coral Bay Beach Resort, East Coast Road, Chennai 600119', parking: 'Free on site. Shuttle from the main road every 15 minutes.',
     arriveBy: '7:00 AM for the Muhurtham.', helpPhone: '+91 98765 43210', mapQuery: 'East Coast Road Chennai beach resort',
-    rsvpTitle: 'RSVP', rsvpNote: 'Please reply by 1 February 2027.',
+    rsvpTitle: 'Join Us?', rsvpNote: 'Please reply by 1 February 2027.',
     bgMusic: '',
   },
   schema: [
@@ -104,9 +104,9 @@ InvitationPlatform.register({
       { path: 'helpPhone', label: 'Help-on-the-day phone', type: 'text', max: 30 },
       { path: 'mapQuery', label: 'Map search text', type: 'text', max: 140 },
     ] },
-    { title: 'RSVP & music', target: '#rsvp', fields: [
-      { path: 'rsvpTitle', label: 'RSVP heading', type: 'text', max: 40 },
-      { path: 'rsvpNote', label: 'RSVP note', type: 'text', max: 140 },
+    { title: 'Join Us? & music', target: '#rsvp', fields: [
+      { path: 'rsvpTitle', label: '"Join Us?" heading', type: 'text', max: 40 },
+      { path: 'rsvpNote', label: '"Join Us?" note', type: 'text', max: 140 },
       { path: 'bgMusic', label: 'Background music (optional)', type: 'audio', hint: 'Use music you have the rights to. Plays after the guest’s first tap.' },
     ] },
   ],

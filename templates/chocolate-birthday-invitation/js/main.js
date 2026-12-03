@@ -76,7 +76,7 @@ function burst(){var w=gc.parentNode,c=['#b5924f','#3b2412','#dd8c95','#8fc6dd',
 var att='Joyfully Accepts 🎉',WA='919876543210',rid=0;
 document.querySelectorAll('.opt').forEach(function(o){o.onclick=function(){document.querySelectorAll('.opt').forEach(function(x){x.classList.remove('sel')});o.classList.add('sel');att=o.dataset.v}});
 document.getElementById('rb').onclick=function(){var n=document.getElementById('rn').value.trim(),t=document.getElementById('rt');if(!n){t.textContent='Please enter your name 🙂';return}
-var m=document.getElementById('rm').value.trim(),g=document.getElementById('rg').value,txt="RSVP – "+(INV.title||"Mithra's Birthday Bash")+" ("+(INV.dateText||'20 Dec 2026')+")\nName: "+n+"\nResponse: "+att+"\nGuests: "+g+(m?"\nMessage: "+m:'');
+var m=document.getElementById('rm').value.trim(),g=document.getElementById('rg').value,txt="Reply – "+(INV.title||"Mithra's Birthday Bash")+" ("+(INV.dateText||'20 Dec 2026')+")\nName: "+n+"\nResponse: "+att+"\nGuests: "+g+(m?"\nMessage: "+m:'');
 if(WA||!EMB){var a=document.createElement('a');a.href='https://wa.me/'+(WA||'919876543210')+'?text='+encodeURIComponent(txt);a.target='_blank';a.rel='noopener';document.body.appendChild(a);a.click();a.remove();t.textContent='Thank you, '+n+'! Opening WhatsApp to send your reply 🎉'}
 else{rid='r'+Date.now();t.textContent='Sending…';window.parent.postMessage({type:'inv:rsvp',id:rid,payload:{name:n,attendance:att,guests:g,message:m}},location.origin)}};
 addEventListener('message',function(e){var d=e.data||{};if(e.source!==window.parent||d.type!=='inv:rsvp:result'||d.id!==rid)return;document.getElementById('rt').textContent=d.ok?'Thank you! Your reply has been sent 🎉':(d.error||'Could not send your reply. Please try again.')});
