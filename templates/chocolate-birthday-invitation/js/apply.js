@@ -63,7 +63,7 @@
     $('#rsvpKick').textContent = d.rsvpDeadline ? (d.rsvpKickPrefix != null ? d.rsvpKickPrefix : 'Kindly reply by') + ' ' + d.rsvpDeadline : '';
     if (d.rsvpYes) $('#optYes').textContent = d.rsvpYes; if (d.rsvpNo) $('#optNo').textContent = d.rsvpNo;
     if (d.rsvpButton) $('#rb').textContent = d.rsvpButton;
-    WA = String(d.rsvpWhatsApp || '').replace(/\D/g, '');
+    WA = '';   /* replies are saved and sent to the owner's WhatsApp by the invitation page */
 
     /* lists */
     var any = false;

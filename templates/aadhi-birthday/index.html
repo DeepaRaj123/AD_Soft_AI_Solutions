@@ -2586,6 +2586,11 @@
     }
     tick(); setInterval(tick, 1000);
     function applyInvitation(data) {
+      var ow = String(data.rsvpWhatsapp || '').replace(/\D/g, '').replace(/^0+/, ''); if (ow.length === 10) ow = '91' + ow;
+      if (ow.length >= 11) WA_NUMBER = ow;
+      document.getElementById('yes').href = wa('Hello! I have replied to your invitation. I am happy to join. \uD83C\uDF89');
+      document.getElementById('no').href = wa('Hello! I have replied to your invitation. Sorry, I can\u2019t make it, but sending lots of love. \uD83D\uDC9C');
+
       var name = data.celebrant || 'Aadhi', age = data.age || '2';
       function setText(selector, value) { var node = document.querySelector(selector); if (node && value != null) node.textContent = String(value) }
       function setRow(row, label, value) { if (!row) return; row.replaceChildren(); var heading = document.createElement('b'); heading.textContent = label; row.append(heading, document.createTextNode(' ' + value)) }
@@ -2687,8 +2692,8 @@
 
     /* RSVP via WhatsApp */
     function wa(msg) { return 'https://wa.me/' + WA_NUMBER + '?text=' + encodeURIComponent(msg) }
-    document.getElementById('yes').href = wa('Hi! We’re happy to join Aadhi’s 2nd birthday at Kumarakom Houseboat. 🎉');
-    document.getElementById('no').href = wa('Hi! Sorry, we can’t make it to Aadhi’s 2nd birthday, but sending lots of love. 💜');
+    document.getElementById('yes').href = wa('Hello! I have replied to your invitation. I am happy to join. 🎉');
+    document.getElementById('no').href = wa('Hello! I have replied to your invitation. Sorry, I can’t make it, but sending lots of love. 💜');
 
     /* ---- music: birthday tune on the card, family tune in the slideshow ---- */
     var MUSIC_FILE = '';    // optional: your own birthday track, e.g. 'birthday.mp3'

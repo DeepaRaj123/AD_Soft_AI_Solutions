@@ -120,7 +120,7 @@ function render(){
   const q=g('mapQuery')||`${g('venueName')} ${g('venueAddress')}`,mu=`https://www.google.com/maps?q=${encodeURIComponent(q)}&output=embed`,mf=$1('#map');if(mf.dataset.u!==mu){mf.dataset.u=mu;mf.src=mu}
   $1('#mapLink').href=`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`;
   $1('#rsvp').hidden=D.rsvpEnabled===false;
-  const wa=String(g('whatsapp')).replace(/\D/g,''),wb=$1('#wa');wb.hidden=!wa;if(wa)wb.href=`https://wa.me/${wa}?text=${encodeURIComponent('We will attend your wedding')}`;
+  const wb=$1('#wa');if(wb)wb.hidden=true;
   const au=$1('#audio'),mu2=safe(D.music&&D.music.url);let mb=$1('#musicBtn');
   if(mu2){if(au.getAttribute('src')!==mu2)au.src=mu2;if(!mb){mb=el('button','','Music');mb.id='musicBtn';mb.style.cssText='width:auto;height:38px;padding:0 .9rem;border-radius:20px;font:400 .72rem Jost,sans-serif;letter-spacing:.08em;color:#fff';mb.onclick=()=>{au.paused?au.play().catch(()=>{}):au.pause()};dk.append(mb)}}
   else{au.pause();au.removeAttribute('src');if(mb)mb.remove()}
@@ -131,8 +131,8 @@ addEventListener('message',e=>{if(!embedded||e.source!==window.parent||e.origin!
   if(m.type==='inv:data'&&m.data){if(m.base)base=m.base;const first=!D;D=m.data;render();if(first&&params.get('skip')==='1'){env.classList.add('open','zoom','gone');env.style.display='none';document.body.classList.remove('lock')}}
   else if(m.type==='inv:open'){if(!env.classList.contains('open'))seal.click()}
   else if(m.type==='inv:scrollTo'&&m.selector){const t=$1(m.selector);if(t)t.scrollIntoView({behavior:'smooth',block:'start'})}
-  else if(m.type==='inv:rsvp:result'){const b=$1('#rsvpForm button'),s=$1('#success');b.disabled=false;b.textContent='Send RSVP';s.textContent=m.ok?'Thank you! Your RSVP has been received.':(m.error||'Could not send. Please try again.');s.classList.add('show');if(m.ok)$1('#rsvpForm').reset()}});
+  else if(m.type==='inv:rsvp:result'){const b=$1('#rsvpForm button'),s=$1('#success');b.disabled=false;b.textContent='Send Reply';s.textContent=m.ok?'Thank you! Your reply has been received.':(m.error||'Could not send. Please try again.');s.classList.add('show');if(m.ok)$1('#rsvpForm').reset()}});
 $1('#rsvpForm').addEventListener('submit',e=>{e.preventDefault();const f=e.currentTarget;if(!f.reportValidity())return;const b=$1('button',f),p=Object.fromEntries(new FormData(f).entries());b.disabled=true;b.textContent='Sending...';
-  if(embedded)send({type:'inv:rsvp',id:Date.now()+'-'+Math.random(),payload:p});else{b.disabled=false;b.textContent='Send RSVP';$1('#success').textContent='Thank you, '+p.name+'!';$1('#success').classList.add('show');f.reset()}});
+  if(embedded)send({type:'inv:rsvp',id:Date.now()+'-'+Math.random(),payload:p});else{b.disabled=false;b.textContent='Send Reply';$1('#success').textContent='Thank you, '+p.name+'!';$1('#success').classList.add('show');f.reset()}});
 send({type:'inv:ready'});
 })();

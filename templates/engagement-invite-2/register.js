@@ -44,7 +44,7 @@
       loveQuote: 'Two souls, one heart. Thank you for being part of our beginning.', loveButton: '♥ Send us love',
       giftOn: true, giftTitle: 'Gift Blessings', giftSub: 'Your presence is our greatest gift', giftCardTitle: 'Gift Card',
       giftText: 'If you wish to bless us from afar, you may send a gift via UPI.', upi: 'priya.karthik@upi',
-      rsvpOn: true, rsvpTitle: 'RSVP', rsvpBy: '2027-03-10', rsvpWhatsapp: '', rsvpEmail: '',
+      rsvpOn: true, rsvpTitle: 'Join Us?', rsvpBy: '2027-03-10', rsvpWhatsapp: '', rsvpEmail: '',
       venueTitle: 'Venue', venueName: 'Sri Kalyana Mandapam', venueAddress: 'T. Nagar, Chennai', mapQuery: '', mapLink: '',
       closing: 'With love', music: ''
     },
@@ -109,8 +109,8 @@
         { type: 'textarea', path: 'giftText', label: 'Message', max: 160 },
         { type: 'text', path: 'upi', label: 'UPI ID', max: 60 }
       ] },
-      { title: 'RSVP', target: '#rsvp', fields: [
-        { type: 'toggle', path: 'rsvpOn', label: 'Show RSVP section' },
+      { title: 'Join Us?', target: '#rsvp', fields: [
+        { type: 'toggle', path: 'rsvpOn', label: 'Show "Join Us?" section' },
         { type: 'text', path: 'rsvpTitle', label: 'Heading', max: 30 },
         { type: 'date', path: 'rsvpBy', label: 'Reply by date' }
       ] },

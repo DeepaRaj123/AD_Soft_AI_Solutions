@@ -118,7 +118,7 @@
         <p class="eyebrow eyebrow--dark reveal">The Celebration</p>
         <h2 class="section__title reveal" id="details-title" data-bind="labels.detailsTitle">Wedding Details</h2>
 
-        <article class="card reveal">
+        <article class="card reveal" id="ceremony-card">
           <h3 class="card__title" data-bind="ceremony.title"></h3>
           <dl class="card__list">
             <div><dt>Date</dt><dd data-bind="ceremony.dateLabel"></dd></div>
@@ -129,7 +129,7 @@
           <a class="btn" data-directions="ceremony" target="_blank" rel="noopener">Get Directions</a>
         </article>
 
-        <article class="card reveal">
+        <article class="card reveal" id="reception-card">
           <h3 class="card__title" data-bind="reception.title"></h3>
           <dl class="card__list">
             <div><dt>Date</dt><dd data-bind="reception.dateLabel"></dd></div>
@@ -173,7 +173,7 @@
       <!-- 10. RSVP -->
       <section class="section" data-section="rsvp" id="rsvp" aria-labelledby="rsvp-title">
         <p class="eyebrow eyebrow--dark reveal">Kindly Reply</p>
-        <h2 class="section__title reveal" id="rsvp-title" data-bind="labels.rsvpTitle">RSVP</h2>
+        <h2 class="section__title reveal" id="rsvp-title" data-bind="labels.rsvpTitle">Join Us?</h2>
         <p class="rsvp__note reveal" id="rsvpNote"></p>
 
         <form class="form reveal" id="rsvpForm" novalidate>
@@ -225,14 +225,13 @@
             <textarea id="fMsg" name="message" rows="4" maxlength="600"></textarea>
           </div>
 
-          <button class="btn btn--solid btn--block" type="submit" id="rsvpSubmit"><span>Send RSVP</span></button>
+          <button class="btn btn--solid btn--block" type="submit" id="rsvpSubmit"><span>Send Reply</span></button>
         </form>
 
         <div class="rsvp-success" id="rsvpSuccess" hidden tabindex="-1">
           <svg class="ornament" aria-hidden="true"><use href="#sprig"/></svg>
           <h3 class="script" id="successTitle">Thank You</h3>
           <p id="successText"></p>
-          <a class="btn" id="rsvpWa" target="_blank" rel="noopener" hidden>Also send on WhatsApp</a>
         </div>
       </section>
 

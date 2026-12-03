@@ -38,7 +38,7 @@
       boyReplies: 'Boy it is! Appa already booked the cricket bat.\nTeam Boy! Baby is practising cartwheels inside.\nBoy?! Get ready for 3 AM dosa demands.',
       girlReplies: 'Girl! Appa is already saving for silk sarees.\nTeam Girl! Baby is already choosing earrings.\nGirl?! Prepare for a lifetime of selfies.',
       babyReplies: 'Baby says: “Wait for the function da!”\nBaby kicks twice. Means “no spoilers”.\nBaby says: “Amma knows, Appa doesn’t.”\nBaby hiccups: “Ask me after biriyani.”\nBaby says: “I’m busy growing, come back later.”',
-      rsvpOn: true, rsvpTitle: 'RSVP', rsvpSub: 'Kindly let us know you’re coming', rsvpThanks: 'Thank you! See you at the function.', whatsapp: '',
+      rsvpOn: true, rsvpTitle: 'Join Us?', rsvpSub: 'Kindly let us know you’re coming', rsvpThanks: 'Thank you! See you at the function.', whatsapp: '',
       venueTitle: 'Venue', venueName: 'Sri Rajam Mahal', venueAddress: 'Anna Salai, Chennai', venueNote: '9:00 AM onwards', mapQuery: '', mapLink: '',
       heroBg: './assets/bg.jpg', coverArt: './assets/gan.webp', blessArt: './assets/fam.webp',
       music: ''
@@ -107,12 +107,12 @@
         { type: 'textarea', path: 'girlReplies', label: 'Replies for Team Girl', rows: 4, hint: 'One reply per line.' },
         { type: 'textarea', path: 'babyReplies', label: 'Replies from the baby', rows: 5, hint: 'One reply per line.' }
       ] },
-      { title: 'RSVP', target: '#rsvp', fields: [
-        { type: 'toggle', path: 'rsvpOn', label: 'Show RSVP section' },
+      { title: 'Join Us?', target: '#rsvp', fields: [
+        { type: 'toggle', path: 'rsvpOn', label: 'Show "Join Us?" section' },
         { type: 'text', path: 'rsvpTitle', label: 'Heading', max: 30 },
         { type: 'text', path: 'rsvpSub', label: 'Sub heading', max: 80 },
         { type: 'text', path: 'rsvpThanks', label: 'Thank-you message', max: 100 },
-        { type: 'text', path: 'whatsapp', label: 'WhatsApp number (optional backup)', placeholder: '919999999999', max: 15, hint: 'Country code + number, digits only. Used only if online RSVP cannot be saved.' }
+        { type: 'text', path: 'whatsapp', label: 'WhatsApp number (optional backup)', placeholder: '919999999999', max: 15, hint: 'Country code + number, digits only. Used only if online reply cannot be saved.' }
       ] },
       { title: 'Venue & Map', target: '#venue', fields: [
         { type: 'text', path: 'venueTitle', label: 'Heading', max: 30 },

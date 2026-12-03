@@ -19,7 +19,7 @@ all('section:not(.px):not(.hero) h2,section>p,.gold,.pt,.gift,form,.sc,.cd,.map,
 const bar = document.createElement('div'); bar.id = 'bar'; document.body.append(bar);
 const S = all('section');
 const dock = document.createElement('nav'); dock.className = 'dock';
-dock.innerHTML = [['Date', 'date'], ['Events', 'events'], ['Journey', 'journey'], ['RSVP', 'rsvp'], ['Venue', 'venue']].map(m => `<a href="#${m[1]}">${m[0]}</a>`).join(''); document.body.append(dock);
+dock.innerHTML = [['Date', 'date'], ['Events', 'events'], ['Journey', 'journey'], ['Join Us?', 'rsvp'], ['Venue', 'venue']].map(m => `<a href="#${m[1]}">${m[0]}</a>`).join(''); document.body.append(dock);
 function onScroll() {
   const h = document.documentElement, max = h.scrollHeight - innerHeight; bar.style.transform = `scaleX(${max > 0 ? scrollY / max : 0})`;
   let cur = ''; S.forEach(s => { if (!s.hidden && s.getBoundingClientRect().top < innerHeight * .5) cur = s.id });
@@ -92,7 +92,7 @@ $('#rf').onsubmit = async e => {
   const p = { name: $('#rn').value.trim(), attendance: $('#ra').value, guests: +$('#rg').value || 1, message: $('#rm').value.trim() };
   try { await INV.rsvp(p); $('#rf').style.display = 'none'; $('#thx').style.display = 'block'; burst(innerWidth / 2, innerHeight * .6) }
   catch (er) {
-    if (D.whatsapp) { const t = `Hi! This is ${p.name}. ${p.attendance} (${p.guests} guest/s) for the wedding. ${p.message}`; location.href = 'https://wa.me/' + String(D.whatsapp).replace(/\D/g, '') + '?text=' + encodeURIComponent(t) }
+    if ((D.rsvpWhatsapp||D.whatsapp)) { const t = `Hi! This is ${p.name}. ${p.attendance} (${p.guests} guest/s) for the wedding. ${p.message}`; location.href = 'https://wa.me/' + String((D.rsvpWhatsapp||D.whatsapp)).replace(/\D/g, '') + '?text=' + encodeURIComponent(t) }
     else err.textContent = 'Sorry, we could not send your reply. Please try again.'
   }
   btn.disabled = false

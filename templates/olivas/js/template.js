@@ -232,13 +232,13 @@
     } else if (message.type === 'inv:rsvp:result') {
       const button = $('#rsvpForm button[type="submit"]');
       button.disabled = false;
-      button.textContent = 'SEND YOUR RSVP ↗';
+      button.textContent = 'SEND YOUR REPLY ↗';
       if (message.ok) {
-        setText('#success', 'Thank you! Your RSVP has been received. ♡');
+        setText('#success', 'Thank you! Your reply has been received. ♡');
         $('#success').classList.add('show');
         $('#rsvpForm').reset();
       } else {
-        setText('#success', message.error || 'Your RSVP could not be sent. Please try again.');
+        setText('#success', message.error || 'Your reply could not be sent. Please try again.');
         $('#success').classList.add('show');
       }
     }
@@ -262,7 +262,7 @@
       setText('#success', `Thank you, ${payload.name}! Your response has been noted. ♡`);
       $('#success').classList.add('show');
       button.disabled = false;
-      button.textContent = 'SEND YOUR RSVP ↗';
+      button.textContent = 'SEND YOUR REPLY ↗';
       form.reset();
     }
   });

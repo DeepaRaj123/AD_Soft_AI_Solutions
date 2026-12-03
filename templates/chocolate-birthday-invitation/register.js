@@ -46,9 +46,9 @@
       gallery: [1, 2, 3, 4, 5, 6].map(function (n) { return { src: A + 'gallery-' + n + '.jpg', alt: 'Moment ' + n }; }),
       gameKicker: 'Just for fun', gameTitle: 'Feed the Kitty',
       gameText: 'Drag from the kitty (bottom-left) to the chocolate (top-right). Avoid the black blocks!', gamePlayAgain: 'Play again', gameWin: 'Yum! The kitty got the chocolate 🍫😻',
-      rsvpKickPrefix: 'Kindly reply by', rsvpDeadline: '15 Dec 2026', rsvpTitle: 'RSVP', rsvpNameLabel: 'Your name', rsvpQuestion: 'Will you join us?',
+      rsvpKickPrefix: 'Kindly reply by', rsvpDeadline: '15 Dec 2026', rsvpTitle: 'Join Us?', rsvpNameLabel: 'Your name', rsvpQuestion: 'Will you join us?',
       bgMusic: '',
-      rsvpYes: 'Joyfully accept 🎉', rsvpNo: "Can't make it 😿", rsvpButton: 'Send RSVP', rsvpWhatsApp: '',
+      rsvpYes: 'Joyfully accept 🎉', rsvpNo: "Can't make it 😿", rsvpButton: 'Send Reply',
     },
     schema: [
       { title: 'Birthday details', target: '#hero', help: 'The first screen guests see after opening the invitation.', fields: [
@@ -131,7 +131,7 @@
         { path: 'gameWin', label: 'Winning message', type: 'text', max: 80 },
         { path: 'gamePlayAgain', label: 'Play-again button', type: 'text', max: 24 },
       ] },
-      { title: 'RSVP', target: '#s-rsvp', fields: [
+      { title: 'Join Us?', target: '#s-rsvp', fields: [
         { path: 'rsvpTitle', label: 'Heading', type: 'text', max: 30 },
         { path: 'rsvpKickPrefix', label: 'Text before the deadline', type: 'text', max: 30 },
         { path: 'rsvpDeadline', label: 'Reply-by date', type: 'text', max: 30, hint: 'Leave empty to hide this line.' },
@@ -140,7 +140,6 @@
         { path: 'rsvpYes', label: 'Accept button', type: 'text', max: 30 },
         { path: 'rsvpNo', label: 'Decline button', type: 'text', max: 30 },
         { path: 'rsvpButton', label: 'Send button', type: 'text', max: 40 },
-        { path: 'rsvpWhatsApp', label: 'WhatsApp number for replies', type: 'text', max: 20, hint: 'With country code, e.g. 919876543210. If filled, replies open in WhatsApp. Leave empty to save replies in your RSVP list (shown after publishing).' },
       ] },
     ],
   });

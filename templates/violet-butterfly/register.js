@@ -32,7 +32,7 @@ InvitationPlatform.register({
     venueAddress: '12, ECR Main Road, Neelankarai, Chennai – 600115, Tamil Nadu',
     mapQuery: 'Neelankarai, Chennai',
     contactTitle: 'Contact',
-    contactLines: 'Arjun – +91 98765 43210\nMeera – +91 91234 56789\nPlease RSVP by 1 February 2027.',
+    contactLines: 'Arjun – +91 98765 43210\nMeera – +91 91234 56789\nPlease reply by 1 February 2027.',
     journeyTitle: 'Our Journey', journeyMessage: 'Every chapter that led us here.',
     journey: [
       { year: '2019', title: 'We Met', description: 'College fest-la oru first hello.' },
@@ -106,14 +106,14 @@ InvitationPlatform.register({
         ] },
       { path: 'journeyPhotos', label: 'Couple photos (in chapter order)', type: 'gallery', max: 8, hint: 'Photo 1 goes with chapter 1, and so on.' },
     ] },
-    { title: 'Gifts & RSVP', target: '#gift', fields: [
+    { title: 'Gifts & Join Us?', target: '#gift', fields: [
       { path: 'giftTitle', label: 'Gift heading', type: 'text', max: 60 },
       { path: 'giftMessage', label: 'Gift message', type: 'text', max: 160 },
       { path: 'giftQuote', label: 'Welcome quote (under the scratch card)', type: 'textarea', rows: 3, max: 240 },
       { path: 'giftNote', label: 'Gift / UPI line', type: 'text', max: 120 },
-      { path: 'rsvpEnabled', label: 'Show RSVP form', type: 'toggle' },
-      { path: 'rsvpTitle', label: 'RSVP heading', type: 'text', max: 60 },
-      { path: 'rsvpMessage', label: 'RSVP message', type: 'text', max: 160 },
+      { path: 'rsvpEnabled', label: 'Show "Join Us?" form', type: 'toggle' },
+      { path: 'rsvpTitle', label: '"Join Us?" heading', type: 'text', max: 60 },
+      { path: 'rsvpMessage', label: '"Join Us?" message', type: 'text', max: 160 },
       { path: 'whatsapp', label: 'WhatsApp number (optional)', type: 'text', max: 20, hint: 'Digits with country code, e.g. 919876543210' },
       { path: 'closingLine', label: 'Closing line', type: 'text', max: 80 },
     ] },

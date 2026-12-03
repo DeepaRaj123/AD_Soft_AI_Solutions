@@ -32,6 +32,8 @@
         if (isObj(s[k]) && isObj(t[k])) walk(t[k], s[k]); else t[k] = clone(s[k]);
       }
     })(out, over || {});
+    /* invitations saved before the rename still store the old heading "RSVP" */
+    (function fix(o) { for (const k of Object.keys(o || {})) { if (isObj(o[k])) fix(o[k]); else if (/^rsvpTitle$/.test(k) && /^\s*rsvp\s*$/i.test(o[k])) o[k] = 'Join Us?'; } })(out);
     return out;
   };
   const el = (tag, props = {}, ...kids) => {
@@ -52,12 +54,25 @@
   const applySkips = (frame, data) => {
     try {
       const doc = frame && frame.contentDocument; if (!doc || !doc.head) return;
-      let st = doc.getElementById('inv-skip-style');
-      if (!st) { st = doc.createElement('style'); st.id = 'inv-skip-style'; doc.head.append(st); }
-      const off = Array.isArray(data && data._off) ? data._off : [];
-      st.textContent = off.filter((t) => /^[#.][\w-]+$/.test(t)).map((t) => `${t}{display:none!important}`).join('\n');
+      const off = (Array.isArray(data && data._off) ? data._off : []).filter((t) => /^[#.][\w-]+$/.test(t));
+      const css = off.map((t) => `${t}{display:none!important}`).join('\n');
+      const put = () => {
+        let st = doc.getElementById('inv-skip-style');
+        if (!st) { st = doc.createElement('style'); st.id = 'inv-skip-style'; doc.head.append(st); }
+        if (st.textContent !== css) st.textContent = css;
+      };
+      put();
+      /* the template may re-render and drop our style tag: put it back */
+      if (!doc.__invSkipWatch && frame.contentWindow && frame.contentWindow.MutationObserver) {
+        doc.__invSkipWatch = true;
+        const W = frame.contentWindow;
+        let t = 0;
+        new W.MutationObserver(() => { if (!doc.getElementById('inv-skip-style')) { clearTimeout(t); t = setTimeout(put, 30); } }).observe(doc.head, { childList: true });
+      }
     } catch (e) { /* ignore */ }
   };
+  /* keep applying for a few seconds: slow networks / late renders must not bring a hidden section back */
+  const applySkipsRetry = (frame, data) => { [0, 300, 900, 2000, 4000].forEach((ms) => setTimeout(() => applySkips(frame, data), ms)); };
   /* "91 98765 43210" / "098765 43210" / "9876543210" -> digits with country code (10-digit numbers get 91) */
   const waDigits = (v) => { let d = String(v || '').replace(/\D/g, '').replace(/^0+/, ''); if (d.length === 10) d = '91' + d; return d; };
   const waLink = (number, text) => { const d = waDigits(number); return d.length >= 11 ? `https://wa.me/${d}?text=${encodeURIComponent(text || '')}` : ''; };
@@ -66,16 +81,18 @@
   async function notifyHost(data, p, id) {
     const to = String((data && data.rsvpEmail) || '').trim();
     const E = CFG.emailjs || {};
-    if (!EMAIL_OK.test(to) || !E.serviceId || !E.rsvpTemplateId || !E.publicKey || /YOUR_/.test(E.publicKey)) return false;
-    const names = data.groom && data.bride ? `${data.groom} & ${data.bride}` : (data.celebrant || 'your invitation');
+    if (!EMAIL_OK.test(to)) { console.warn('[RSVP e-mail] skipped: the invitation owner has no valid email.'); return false; }
+    if (!E.serviceId || !E.rsvpTemplateId || !E.publicKey || /YOUR_/.test(E.publicKey)) { console.warn('[RSVP e-mail] skipped: set emailjs.rsvpTemplateId in js/inv-config.js.'); return false; }
+    const names = data.groom && data.bride ? `${data.groom} & ${data.bride}` : (data.celebrant || data.title || 'your invitation');
     const res = await fetch('https://api.emailjs.com/api/v1.0/email/send', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ service_id: E.serviceId, template_id: E.rsvpTemplateId, user_id: E.publicKey, template_params: {
-        to_email: to, invitation_title: names, guest_name: clip(p.name, 120), guest_attendance: clip(p.attendance, 40),
+        to_email: to, from_name: 'Digital Invitation', invitation_title: names, guest_name: clip(p.name, 120), guest_attendance: clip(p.attendance, 40),
         guest_count: String(Number(p.guests) || 0), guest_phone: clip(p.phone, 40), guest_email: clip(p.email, 160),
-        guest_message: clip(p.message, 600), invitation_link: shareUrl(id),
+        reply_to: clip(p.email, 160) || to, guest_message: clip(p.message, 600) || '-', invitation_link: shareUrl(id),
       } }),
     });
+    if (!res.ok) { let t = ''; try { t = await res.text(); } catch (e) { /* ignore */ } console.warn('[RSVP e-mail] EmailJS refused it:', res.status, t); }
     return res.ok;
   }
 
@@ -300,7 +317,7 @@
     if (/timeline|schedule|celebration|event/.test(t)) return IC.clock;
     if (/date|calendar/.test(t)) return IC.cal;
     if (/story|journey/.test(t)) return IC.book;
-    if (/rsvp|gift|invitation message|message/.test(t)) return /gift|rsvp/.test(t) ? IC.gift : IC.mail;
+    if (/rsvp|join us|gift|invitation message|message/.test(t)) return /gift|rsvp|join us/.test(t) ? IC.gift : IC.mail;
     if (/couple|envelope|bride|groom/.test(t)) return IC.heart;
     if (/closing|thank/.test(t)) return IC.sparkle;
     return IC.sparkle;
@@ -330,11 +347,11 @@
     ASSET_DIR = new URL(`templates/${def.id}/`, SITE).href;
     /* every template with an RSVP step gets "where should replies go?" settings */
     (def.schema || []).forEach((g) => {
-      if (!(/rsvp/i.test(g.title) || g.target === '#rsvp') || g.fields.some((f) => f.path === 'rsvpWhatsapp')) return;
+      if (!(/rsvp|join us/i.test(g.title) || g.target === '#rsvp' || g.target === '#s-rsvp') || g.fields.some((f) => f.path === 'rsvpWhatsapp')) return;
       g.fields = g.fields.filter((f) => f.path !== 'whatsapp');
       g.fields.push(
-        { type: 'text', path: 'rsvpWhatsapp', label: 'Get RSVPs on WhatsApp (your number)', placeholder: '98765 43210', max: 18, inputmode: 'tel', hint: 'Guests get a "Send on WhatsApp" button that opens a chat with you. 10-digit Indian numbers get +91 automatically. Leave empty to skip.' },
-        { type: 'text', path: 'rsvpEmail', label: 'Get RSVPs by email (your email)', placeholder: 'you@gmail.com', max: 120, inputmode: 'email', hint: 'Every reply is e-mailed to this address. All replies are also saved under “View RSVPs” after you publish.' });
+        { type: 'text', path: 'rsvpWhatsapp', required: true, label: 'Your WhatsApp number', placeholder: '98765 43210', max: 18, inputmode: 'tel', hint: 'When a guest replies, WhatsApp opens with their reply ready to send to this number. 10-digit Indian numbers get +91 automatically.', disclaimer: 'Disclaimer: this must be a number that is active on WhatsApp. Guests are taken to a WhatsApp chat with this number when they reply, so they will be able to see it.' },
+        { type: 'text', path: 'rsvpEmail', required: true, label: 'Your email', placeholder: 'you@gmail.com', max: 120, inputmode: 'email', hint: 'Every guest reply is also emailed here. All replies are saved under “View guest replies” after you publish.' });
     });
     const draftKey = `inv:draft:${def.id}`;
     let state; let editingId = null; let notice = '';
@@ -397,7 +414,7 @@
 
     /* ----- live preview wiring ----- */
     const post = (msg) => { try { frame.contentWindow.postMessage(msg, location.origin); } catch (e) { /* ignore */ } };
-    const sendData = () => { post({ type: 'inv:data', data: state, base: SITE }); applySkips(frame, state); setTimeout(() => applySkips(frame, state), 350); };
+    const sendData = () => { post({ type: 'inv:data', data: state, base: SITE }); applySkips(frame, state); applySkipsRetry(frame, state); };
     const queueSend = debounce(sendData, 120);
     const saveDraft = debounce(() => { if (!editingId) { try { localStorage.setItem(draftKey, JSON.stringify(state)); } catch (e) { /* ignore */ } } }, 400);
     const changed = () => { queueSend(); saveDraft(); };
@@ -454,8 +471,9 @@
 
     /* ----- field builders ----- */
     const wrap = (f, control, id) => el('div', { class: 'ip-field' + (f.type === 'toggle' ? ' ip-field--toggle' : '') },
-      f.type === 'toggle' ? null : el('label', { for: id, text: f.label }), control,
-      f.hint ? el('p', { class: 'ip-hint', text: f.hint }) : null);
+      f.type === 'toggle' ? null : el('label', { for: id, text: f.label + (f.required ? ' *' : '') }), control,
+      f.hint ? el('p', { class: 'ip-hint', text: f.hint }) : null,
+      f.disclaimer ? el('p', { class: 'ip-hint', style: 'background:#fff7e0;border:1px solid #ecd48a;border-radius:10px;padding:8px 10px;color:#6b5314;margin-top:6px', text: f.disclaimer }) : null);
 
     function fInput(f) {
       const id = 'ipf' + (++uidc);
@@ -812,11 +830,11 @@
         const note = el('p', { class: 'ip-hint', hidden: true });
         copy.addEventListener('click', () => askEmail(id, (email) => { note.textContent = `Link sent to ${maskEmail(email)}.`; note.hidden = false; }));
         const rsvpBox = el('div', { class: 'ip-rsvps', hidden: true });
-        const rsvpBtn = el('button', { type: 'button', class: 'ip-btn ip-btn--ghost', text: 'View RSVPs' });
+        const rsvpBtn = el('button', { type: 'button', class: 'ip-btn ip-btn--ghost', text: 'View guest replies' });
         rsvpBtn.addEventListener('click', async () => {
           rsvpBtn.disabled = true; rsvpBtn.textContent = 'Loading…';
           try { showRsvps(rsvpBox, await listRsvps(id), id); rsvpBox.hidden = false; } catch (e) { toast(e.message); }
-          rsvpBtn.disabled = false; rsvpBtn.textContent = 'Refresh RSVPs';
+          rsvpBtn.disabled = false; rsvpBtn.textContent = 'Refresh replies';
         });
         const keepEditing = el('button', { type: 'button', class: 'ip-btn ip-btn--ghost', text: 'Back to home', onclick: returnHome });
         box.innerHTML = '';
@@ -856,8 +874,12 @@
       const missing = (def.required || []).filter((p) => !String(getPath(state, p) || '').trim());
       if (missing.length) throw new Error('Please fill in: ' + missing.map((p) => (def.requiredLabels || {})[p] || p).join(', '));
       const wa = String(state.rsvpWhatsapp || '').trim(), em = String(state.rsvpEmail || '').trim();
-      if (wa && waDigits(wa).length < 11) throw new Error('RSVP WhatsApp number looks incomplete. Use country code + number, e.g. 98765 43210.');
-      if (em && !EMAIL_OK.test(em)) throw new Error('RSVP email address is not valid.');
+      const replyStep = groupsAll.find((g) => g.fields.some((f) => f.path === 'rsvpWhatsapp'));
+      const needContact = !!replyStep && isOn(replyStep);
+      if (needContact && !wa) throw new Error('Please enter your WhatsApp number in the "Join Us?" step. Guest replies are sent to it.');
+      if (wa && waDigits(wa).length < 11) throw new Error('Your WhatsApp number looks incomplete. Use country code + number, e.g. 98765 43210.');
+      if (needContact && !em) throw new Error('Please enter your email in the "Join Us?" step.');
+      if (em && !EMAIL_OK.test(em)) throw new Error('Your email address is not valid.');
       const user = await currentUser();
       const payload = clone(state);
       const title = def.title ? def.title(payload) : def.name;
@@ -1047,7 +1069,7 @@
 
   window.InvitationPlatform = {
     register, loadTemplate, entryUrl, mergeData, getInvitation, saveRsvp, listRsvps, upload,
-    applySkips, notifyHost, waLink, waDigits,
+    applySkips, applySkipsRetry, notifyHost, waLink, waDigits,
     openEditor, renderGrid, shareUrl, config: CFG,
   };
 
