@@ -59,11 +59,14 @@
     /* After a reply is saved: open WhatsApp with the reply pre-filled for the host (guest only taps Send). */
     const openWhatsApp = (p) => {
       try {
-        const lines = [`Hello! I'm ${p.name || 'a guest'}.`, 'I have replied to your invitation.'];
-        if (p.attendance) lines.push(`Reply: ${p.attendance}`);
-        if (p.guests) lines.push(`Guests: ${p.guests}`);
-        if (p.phone) lines.push(`Phone: ${p.phone}`);
-        if (p.message) lines.push(`Message: ${p.message}`);
+        const declined = /declin|regret|sorry|can.?t|cannot|unable|not attending|^no\b/i.test(p.attendance || '');
+        const lines = ['Hi! 😊', 'Thank you so much for the lovely invitation.', ''];
+        lines.push(`👤 *${p.name || 'Guest'}*`);
+        if (p.attendance) lines.push(`${declined ? '❌' : '✅'} *${p.attendance}*`);
+        if (p.guests && !declined) lines.push(`👥 *Guests: ${p.guests}*`);
+        if (p.phone) lines.push(`📞 ${p.phone}`);
+        if (p.message) lines.push(`💬 ${p.message}`);
+        lines.push('', declined ? 'Sorry to miss it. Sending my best wishes! 💐' : 'Looking forward to celebrating with you! 🎉');
         const url = P.waLink(data.rsvpWhatsapp || data.whatsapp, lines.join('\n'));
         if (!url) return;
         const w = window.open(url, '_blank');

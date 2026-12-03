@@ -7929,7 +7929,7 @@ header.sticky.sticky-active .navbar.disable-fixed .alt-logo {
   opacity: 0.6;
 }
 .header-icon .icon:first-child a:first-child {
-  padding-left: 0;
+  padding-left: 10px;
 }
 .header-icon .icon .header-language, .header-icon .icon .header-cart, .header-icon .icon .header-account {
   display: -webkit-box;
