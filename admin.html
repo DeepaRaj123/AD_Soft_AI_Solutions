@@ -8,6 +8,8 @@
 <link rel="icon" type="image/png" href="images/favicon.png">
 <link rel="shortcut icon" href="images/favicon.png">
 <link rel="apple-touch-icon" href="images/apple-touch-icon.png">
+<!-- same stylesheet create-invitation.html uses for the invitation editor (change the path if yours is different) -->
+<link rel="stylesheet" href="css/inv-platform.css">
 <style>
 :root{--green:#3f7a30;--green-d:#1f3a1a;--green-l:#eef6ea;--line:#e3eadf;--bg:#f5f8f3;--text:#232323;--muted:#6b7a67;--danger:#c0392b;--warn:#b7791f;--card:#fff;--shadow:0 6px 24px rgba(31,58,26,.08)}
 @media (prefers-color-scheme:dark){:root{--bg:#121712;--card:#1b231a;--text:#e8efe5;--muted:#9bad96;--line:#2b3829;--green-l:#223020}}
@@ -151,6 +153,8 @@ td .acts{display:flex;gap:6px;flex-wrap:wrap}
     <button class="nav" data-view="projects"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/><path d="M2 13h20"/></svg><span>Projects</span></button>
     <button class="nav" data-view="team"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2"/><circle cx="10" cy="7" r="4"/><path d="M21 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg><span>Team</span></button>
     <button class="nav" data-view="leads"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></svg><span>Invitation creators</span></button>
+    <button class="nav" data-view="invitations"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4z"/><path d="M8 9h8M8 13h8M8 17h5"/></svg><span>Invitations</span></button>
+    <button class="nav" data-view="templates"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/><rect x="13" y="13" width="8" height="8" rx="1.5"/></svg><span>Templates</span></button>
     <div class="grow"></div>
     <a class="btn sm" href="our-work" target="_blank" rel="noopener" style="justify-content:center;margin:0 6px 6px">View website ↗</a>
     <div class="who" id="who"></div>
@@ -166,6 +170,8 @@ td .acts{display:flex;gap:6px;flex-wrap:wrap}
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="js/inv-config.js"></script>
+<script src="js/inv-platform.js"></script>
+
 <script>
 (function () {
 'use strict';
@@ -177,6 +183,7 @@ const COLS = {
   team: 'teamMembers',
   leads: CFG.leadsCollection || 'invitationLeads',
   inv: CFG.collection || 'premiumInvitations',
+  settings: CFG.settingsCollection || 'templateSettings',
 };
 const CLD = CFG.cloudinary || {};
 const CLD_FOLDER = 'adsoft-site';
@@ -213,7 +220,7 @@ const auth = firebase.auth();
 const db = firebase.firestore();
 const TS = () => firebase.firestore.FieldValue.serverTimestamp();
 
-const state = { user: null, projects: null, team: null, leads: null, view: 'dashboard', leadQ: '', leadTpl: '', projQ: '' };
+const state = { user: null, projects: null, team: null, leads: null, invs: null, tpls: null, view: 'dashboard', leadQ: '', leadTpl: '', projQ: '', invQ: '', invTpl: '', invStatus: '' };
 
 /* ============ auth ============ */
 $('#btnGoogle').addEventListener('click', async () => {
@@ -262,6 +269,8 @@ auth.onAuthStateChanged(async (user) => {
     }
   }
   state.user = user;
+  /* the invitation editor + template list now run with THIS admin login */
+  if (window.InvitationPlatform) window.InvitationPlatform.useApp(firebase.app());
   $('#login').hidden = true; $('#app').hidden = false;
   $('#who').textContent = user.email || ''; $('#who').title = user.email || '';
   go(state.view);
@@ -276,7 +285,7 @@ document.querySelectorAll('aside button.nav').forEach((b) => b.addEventListener(
 function go(view) {
   state.view = view;
   document.querySelectorAll('aside button.nav').forEach((b) => b.classList.toggle('on', b.dataset.view === view));
-  ({ dashboard: viewDashboard, projects: viewProjects, team: viewTeam, leads: viewLeads })[view]();
+  ({ dashboard: viewDashboard, projects: viewProjects, team: viewTeam, leads: viewLeads, invitations: viewInvitations, templates: viewTemplates })[view]();
 }
 const main = () => $('#view');
 const loading = (t) => { main().innerHTML = '<div class="loading"><span class="spin"></span> ' + esc(t || 'Loading…') + '</div>'; };
@@ -637,12 +646,207 @@ function drawLeads() {
   }));
 }
 function exportCsv(list) {
-  const q = (v) => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
   const head = ['created', 'emails', 'title', 'invitation_id', 'template', 'published', 'mail_status', 'last_activity', 'link'];
   const rows = list.map((l) => [fmtDate(l._inv && l._inv.createdAt), leadEmails(l).join('; '), l.title, l.invitationId || l.id, l.templateId, l._inv ? 'yes' : 'no', l.status, fmtDate(l.updatedAt), leadLink(l)]);
+  csvDownload('invitation-creators-' + new Date().toISOString().slice(0, 10) + '.csv', head, rows);
+}
+function csvDownload(name, head, rows) {
+  const q = (v) => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
   const csv = '\ufeff' + [head.join(',')].concat(rows.map((r) => r.map(q).join(','))).join('\r\n');
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
-  a.download = 'invitation-creators-' + new Date().toISOString().slice(0, 10) + '.csv'; document.body.appendChild(a); a.click(); a.remove();
+  a.download = name; document.body.appendChild(a); a.click(); a.remove();
+}
+
+/* ============ INVITATIONS (all published invitations) ============ */
+const IP = () => window.InvitationPlatform;
+const invStatus = (i) => (i.status === 'unpublished' ? 'unpublished' : 'published');
+const refreshInv = () => { if (state.view === 'invitations') viewInvitations(); };
+
+async function viewInvitations() {
+  loading('Loading invitations…');
+  try {
+    if (!IP()) throw new Error('js/inv-platform.js is not loaded on this page.');
+    const [snap, leadSnap] = await Promise.all([
+      db.collection(COLS.inv).orderBy('updatedAt', 'desc').limit(500).get(),
+      db.collection(COLS.leads).limit(500).get().catch(() => null),
+    ]);
+    const emails = {};
+    if (leadSnap) leadSnap.forEach((d) => { const x = d.data(); emails[x.invitationId || d.id] = leadEmails(x); });
+    state.invs = snap.docs.map((d) => ({ id: d.id, ...d.data(), _emails: emails[d.id] || [] }));
+  } catch (e) { return failBox(e); }
+  drawInvitations();
+}
+
+function drawInvitations() {
+  const all = state.invs;
+  const tpls = Array.from(new Set(all.map((i) => i.templateId).filter(Boolean))).sort();
+  const q = state.invQ.toLowerCase();
+  const list = all.filter((i) => (!state.invTpl || i.templateId === state.invTpl) && (!state.invStatus || invStatus(i) === state.invStatus) &&
+    (!q || ((i.title || '') + ' ' + i.id + ' ' + (i.templateId || '') + ' ' + i._emails.join(' ')).toLowerCase().includes(q)));
+  const live = all.filter((i) => invStatus(i) === 'published').length;
+  main().innerHTML = '<h2>Invitations</h2><p class="sub">Every invitation created on the site. Edit any of them in the same editor customers use.</p>' +
+    '<div class="cards"><div class="stat"><b>' + all.length + '</b><span>Total</span></div><div class="stat"><b>' + live + '</b><span>Published</span></div><div class="stat"><b>' + (all.length - live) + '</b><span>Unpublished</span></div></div>' +
+    '<div class="bar"><input type="search" id="q" placeholder="Search title, email, link id, template…" value="' + esc(state.invQ) + '">' +
+    '<select id="tpl"><option value="">All templates</option>' + tpls.map((t) => '<option value="' + esc(t) + '"' + (state.invTpl === t ? ' selected' : '') + '>' + esc(t) + '</option>').join('') + '</select>' +
+    '<select id="st"><option value="">All statuses</option><option value="published"' + (state.invStatus === 'published' ? ' selected' : '') + '>Published</option><option value="unpublished"' + (state.invStatus === 'unpublished' ? ' selected' : '') + '>Unpublished</option></select>' +
+    '<span class="grow"></span><button class="btn" id="refresh">↻ Refresh</button><button class="btn primary" id="add">＋ New invitation</button></div>' +
+    (list.length ? '<div class="tbl"><table><thead><tr><th>Created</th><th>Invitation</th><th>Template</th><th>Creator</th><th>Status</th><th>Updated</th><th>Actions</th></tr></thead><tbody>' +
+      list.map((i) => '<tr data-id="' + esc(i.id) + '"><td>' + esc(fmtDate(i.createdAt)) + '</td>' +
+        '<td><b>' + esc(i.title || '—') + '</b><small>' + esc(i.id) + '</small></td>' +
+        '<td><span class="pill">' + esc(i.templateId || '—') + '</span></td>' +
+        '<td>' + (i._emails.length ? i._emails.map((e) => '<div>' + esc(e) + '</div>').join('') : '<small>—</small>') + '</td>' +
+        '<td>' + (invStatus(i) === 'published' ? '<span class="pill">published</span>' : '<span class="pill off">unpublished</span>') + '</td>' +
+        '<td>' + esc(fmtDate(i.updatedAt)) + '</td>' +
+        '<td><div class="acts"><a class="btn sm" href="' + esc(IP().shareUrl(i.id)) + '" target="_blank" rel="noopener">Open</a>' +
+        '<button class="btn sm" data-act="copy">Copy link</button><button class="btn sm" data-act="edit">Edit</button><button class="btn sm" data-act="rsvp">Replies</button>' +
+        '<button class="btn sm" data-act="toggle">' + (invStatus(i) === 'published' ? 'Unpublish' : 'Publish') + '</button>' +
+        '<button class="btn sm danger" data-act="del">Delete</button></div></td></tr>').join('') +
+      '</tbody></table></div>' : '<div class="panel empty">No invitations found.</div>');
+
+  $('#q').oninput = (e) => { state.invQ = e.target.value; const pos = e.target.selectionStart; drawInvitations(); const q2 = $('#q'); q2.focus(); q2.setSelectionRange(pos, pos); };
+  $('#tpl').onchange = (e) => { state.invTpl = e.target.value; drawInvitations(); };
+  $('#st').onchange = (e) => { state.invStatus = e.target.value; drawInvitations(); };
+  $('#refresh').onclick = () => viewInvitations();
+  $('#add').onclick = newInvitation;
+  main().querySelectorAll('tr[data-id]').forEach((tr) => tr.addEventListener('click', async (e) => {
+    const act = e.target.dataset && e.target.dataset.act; if (!act) return;
+    const id = tr.dataset.id, inv = state.invs.find((x) => x.id === id);
+    try {
+      if (act === 'copy') { await navigator.clipboard.writeText(IP().shareUrl(id)); toast('Link copied ✓'); }
+      else if (act === 'edit') await editInvitation(id);
+      else if (act === 'rsvp') await showReplies(inv);
+      else if (act === 'toggle') {
+        const next = invStatus(inv) === 'published' ? 'unpublished' : 'published';
+        await db.collection(COLS.inv).doc(id).update({ status: next, updatedAt: TS() });
+        inv.status = next; toast(next === 'published' ? 'Published again ✓' : 'Unpublished. The link now shows “not found”.'); drawInvitations();
+      } else if (act === 'del') deleteInvitation(inv);
+    } catch (err) { toast(niceError(err), true); }
+  }));
+}
+
+async function newInvitation() {
+  let list;
+  try { list = await IP().listAllTemplates(); } catch (e) { return toast(niceError(e), true); }
+  if (!list.length) return toast('No templates found.', true);
+  openModal('New invitation',
+    '<div class="f"><label>Template</label><select name="tpl">' + list.map((t) => '<option value="' + esc(t.id) + '">' + esc(t.name) + (t.visible ? '' : ' (hidden in gallery)') + '</option>').join('') + '</select>' +
+    '<div class="hint">Opens the same editor customers use. When you publish you get the link to send to your client.</div></div>',
+    'Open editor',
+    async (form) => { const id = form.elements.tpl.value; setTimeout(() => IP().openEditor(id, { admin: true, onClose: refreshInv }), 0); });
+}
+
+async function editInvitation(id) {
+  const doc = await IP().getInvitation(id);
+  if (!doc) return toast('Invitation not found.', true);
+  IP().openEditor(doc.templateId, { doc, admin: true, onClose: refreshInv });
+}
+
+async function deleteRsvps(id) {
+  const col = db.collection(COLS.inv).doc(id).collection('rsvps');
+  for (;;) {   /* Firestore does not delete sub-collections with the parent */
+    const s = await col.limit(400).get(); if (s.empty) break;
+    const b = db.batch(); s.docs.forEach((d) => b.delete(d.ref)); await b.commit();
+  }
+}
+function deleteInvitation(inv) {
+  openModal('Delete invitation',
+    '<p style="margin:0">Permanently delete <b>' + esc(inv.title || inv.id) + '</b> and all of its guest replies? The link stops working and this cannot be undone.</p>' +
+    '<p style="margin:10px 0 0;color:var(--muted);font-size:13px">If you only want to switch it off for now, use <b>Unpublish</b> instead.</p>' +
+    '<label style="display:flex;gap:8px;margin-top:14px;align-items:flex-start"><input type="checkbox" id="alsoLead" style="margin-top:4px"><span>Also delete the creator record (email) under “Invitation creators”.</span></label>',
+    'Delete',
+    async () => {
+      const alsoLead = $('#alsoLead').checked;
+      await deleteRsvps(inv.id);
+      await db.collection(COLS.inv).doc(inv.id).delete();
+      if (alsoLead) { try { await db.collection(COLS.leads).doc(inv.id).delete(); } catch (e) { toast('Invitation deleted, creator record could not be deleted.', true); } }
+      state.invs = state.invs.filter((x) => x.id !== inv.id); toast('Deleted ✓'); drawInvitations();
+    }, { danger: true });
+}
+
+async function showReplies(inv) {
+  const s = await db.collection(COLS.inv).doc(inv.id).collection('rsvps').orderBy('createdAt', 'desc').limit(1000).get();
+  const rows = s.docs.map((d) => ({ id: d.id, ...d.data() }));
+  const yes = rows.filter((r) => /Accepts/.test(r.attendance || ''));
+  const guests = yes.reduce((n, r) => n + (Number(r.guests) || 0), 0);
+  const body = '<p style="margin:0 0 12px;color:var(--muted)">' + rows.length + ' replies · ' + yes.length + ' attending · ' + guests + ' guests</p>' +
+    (rows.length ? '<div class="tbl"><table><thead><tr><th>Name</th><th>Reply</th><th>Guests</th><th>Phone</th><th>Email</th><th>Diet</th><th>Message</th><th>Date</th></tr></thead><tbody>' +
+      rows.map((r) => '<tr><td>' + esc(r.name) + '</td><td>' + esc(r.attendance) + '</td><td>' + esc(r.guests) + '</td><td>' + esc(r.phone) + '</td><td>' + esc(r.email) + '</td><td>' + esc(r.dietary) + '</td><td>' + esc(r.message) + '</td><td>' + esc(fmtDate(r.createdAt)) + '</td></tr>').join('') +
+      '</tbody></table></div>' : '<div class="empty">No replies yet.</div>');
+  const m = openModal('Guest replies · ' + (inv.title || inv.id), body, 'Download CSV', async () => {
+    if (!rows.length) { toast('Nothing to download yet.', true); return false; }
+    csvDownload('rsvps-' + inv.id + '.csv', ['name', 'email', 'phone', 'attendance', 'guests', 'dietary', 'message', 'date'],
+      rows.map((r) => [r.name, r.email, r.phone, r.attendance, r.guests, r.dietary, r.message, r.createdAt && r.createdAt.toDate ? r.createdAt.toDate().toISOString() : '']));
+    return false;   /* keep the window open */
+  });
+  m.form.style.maxWidth = '980px';
+}
+
+/* ============ TEMPLATES (gallery settings) ============ */
+async function viewTemplates() {
+  loading('Loading templates…');
+  try {
+    if (!IP()) throw new Error('js/inv-platform.js is not loaded on this page.');
+    state.tpls = await IP().listAllTemplates();
+  } catch (e) { return failBox(e); }
+  drawTemplates();
+}
+
+async function saveTpl(t, patch) {
+  await db.collection(COLS.settings).doc(t.id).set(Object.assign({ visible: t.visible, featured: t.featured, updatedAt: TS() }, patch), { merge: true });
+  t.hasSetting = true;
+}
+async function moveTpl(id, dir) {
+  const list = state.tpls.slice();
+  const i = list.findIndex((x) => x.id === id), j = i + dir;
+  if (i < 0 || j < 0 || j >= list.length) return;
+  [list[i], list[j]] = [list[j], list[i]];
+  const b = db.batch();   /* renumber 10,20,30… and keep each template's current visible/featured state */
+  list.forEach((t, n) => { t.order = (n + 1) * 10; t.hasSetting = true; b.set(db.collection(COLS.settings).doc(t.id), { order: t.order, visible: t.visible, featured: t.featured, updatedAt: TS() }, { merge: true }); });
+  await b.commit(); state.tpls = list;
+}
+
+function drawTemplates() {
+  const list = state.tpls;
+  const cats = Array.from(new Set(list.flatMap((t) => (t.categories || t.baseCategories)))).filter(Boolean).sort();
+  main().innerHTML = '<h2>Templates</h2><p class="sub">Controls the gallery on <b>Create Invitations</b>. Each change is saved instantly. Hiding a template does not affect invitations already published with it.</p>' +
+    '<div class="panel" style="font-size:13px;color:var(--muted)">Category: type one or more, separated by commas (e.g. <i>Wedding, Reception</i>). Leave empty to use the template’s own category (shown as the placeholder). ' +
+    'Templates without settings still follow the old <code>hiddenTemplates</code> list in inv-config.js. A folder that has a <code>.hidden</code> file may not be listed by templates.php, so it won’t show here: delete that file and hide it with the switch instead.</div>' +
+    (list.length ? '<div class="tbl"><table><thead><tr><th style="width:46px">Order</th><th>Card</th><th>Template</th><th>Category</th><th>Featured</th><th>Visible</th><th>Actions</th></tr></thead><tbody>' +
+      list.map((t) => '<tr data-id="' + esc(t.id) + '"><td><div class="arrows"><button data-act="up" title="Move up">▲</button><button data-act="down" title="Move down">▼</button></div></td>' +
+        '<td><img class="thumb" style="width:44px;height:60px;object-fit:cover" src="' + esc(t.card) + '" alt="" loading="lazy"></td>' +
+        '<td><b>' + esc(t.name) + '</b><small>' + esc(t.id) + '</small></td>' +
+        '<td><input type="text" data-act="cat" list="tplcats" maxlength="80" style="width:100%;min-width:170px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card)" placeholder="' + esc(t.baseCategories.join(', ')) + '" value="' + esc((t.categories || []).join(', ')) + '"></td>' +
+        '<td><label class="switch"><input type="checkbox" data-act="feat" ' + (t.featured ? 'checked' : '') + '><i></i></label></td>' +
+        '<td><label class="switch"><input type="checkbox" data-act="vis" ' + (t.visible ? 'checked' : '') + '><i></i></label></td>' +
+        '<td><div class="acts"><a class="btn sm" href="create-invitation.html?template=' + encodeURIComponent(t.id) + '" target="_blank" rel="noopener">Try</a>' +
+        (t.hasSetting ? '<button class="btn sm" data-act="reset" title="Remove admin settings for this template">Reset</button>' : '') + '</div></td></tr>').join('') +
+      '</tbody></table></div><datalist id="tplcats">' + cats.map((c) => '<option value="' + esc(c) + '">').join('') + '</datalist>'
+      : '<div class="panel empty">No templates found. Check templates.php / templates/manifest.json.</div>');
+
+  main().querySelectorAll('tr[data-id]').forEach((tr) => {
+    const id = tr.dataset.id, t = state.tpls.find((x) => x.id === id);
+    tr.addEventListener('click', async (e) => {
+      const act = e.target.dataset && e.target.dataset.act;
+      if (act !== 'up' && act !== 'down' && act !== 'reset') return;
+      try {
+        if (act === 'reset') { await db.collection(COLS.settings).doc(id).delete(); toast('Reset ✓'); viewTemplates(); }
+        else { await moveTpl(id, act === 'up' ? -1 : 1); drawTemplates(); }
+      } catch (err) { toast(niceError(err), true); }
+    });
+    const flip = (name, key, msgOn, msgOff) => tr.querySelector('[data-act=' + name + ']').addEventListener('change', async (e) => {
+      try { await saveTpl(t, { [key]: e.target.checked }); t[key] = e.target.checked; toast(e.target.checked ? msgOn : msgOff); }
+      catch (err) { e.target.checked = !e.target.checked; toast(niceError(err), true); }
+    });
+    flip('vis', 'visible', 'Now shown in the gallery', 'Hidden from the gallery');
+    flip('feat', 'featured', 'Marked as featured', 'No longer featured');
+    tr.querySelector('[data-act=cat]').addEventListener('change', async (e) => {
+      const arr = e.target.value.split(',').map((x) => x.trim()).filter(Boolean);
+      try {
+        await saveTpl(t, { categories: arr.length ? arr : firebase.firestore.FieldValue.delete() });
+        t.categories = arr.length ? arr : null; toast('Category saved ✓');
+      } catch (err) { toast(niceError(err), true); }
+    });
+  });
 }
 })();
 </script>
