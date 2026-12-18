@@ -1,7 +1,8 @@
 /* =========================================================
    INVITATION PLATFORM  (inv-platform.js)
    - Template registry (plug-in system)
-   - Popup editor: auto-generated form + live preview
+   - Template settings (show/hide, order, category, featured) from Firestore
+   - Popup editor: auto-generated form + live preview (customer + admin mode)
    - Cloudinary uploads (images + audio)
    - Firebase: publish, update, RSVP storage
    Public API: window.InvitationPlatform
@@ -12,6 +13,7 @@
   const CFG = window.INV_CONFIG || {};
   const COL = CFG.collection || 'premiumInvitations';
   const LEADS = CFG.leadsCollection || 'invitationLeads';
+  const SETTINGS = CFG.settingsCollection || 'templateSettings';
   const SITE = new URL(CFG.siteRoot || '.', document.baseURI).href;
 
   /* ---------------- helpers ---------------- */
@@ -167,6 +169,7 @@
   function register(def) {
     def.entry = def.entry || `templates/${def.id}/index.html`;
     def.thumb = def.thumb || `templates/${def.id}/thumb.svg`;
+    def._base = { categories: def.categories, occasion: def.occasion };   /* the template's own category, before admin settings */
     registry.set(def.id, def);
   }
   const entryUrl = (def) => new URL(def.entry, SITE).href;
@@ -180,7 +183,8 @@
   /* ---------------- auto-discovery ----------------
      Every folder in /templates/ that has a register.js appears in the gallery by itself (templates.php on Hostinger,
      templates/manifest.json on hosts without PHP). CFG.templates is only the preferred ORDER + the fallback if both fail.
-     Folder removed -> card disappears. Template edited -> ?v=<mtime> makes browsers load the new register.js / card.jpg. */
+     Folder removed -> card disappears. Template edited -> ?v=<mtime> makes browsers load the new register.js / card.jpg.
+     Admin settings (templateSettings/{id}) then decide visibility, order, category and "featured". */
   const tplVer = {};
   async function fetchList(url) {
     const ctl = new AbortController(); const timer = setTimeout(() => ctl.abort(), 4000);
@@ -192,17 +196,80 @@
       return Array.isArray(list) ? list : null;
     } catch (e) { return null; } finally { clearTimeout(timer); }
   }
-  async function discoverTemplates() {
-    const found = (await fetchList(new URL('templates.php', SITE).href))
-      || (await fetchList(new URL('templates/manifest.json', SITE).href)) || [];
-    const hidden = new Set(CFG.hiddenTemplates || []);
+
+  const SETTINGS_CACHE = 'inv:tplSettings';
+  let lastSettings = {};
+
+  /* templateSettings/{id} = { visible, order, categories[], featured }
+     Public gallery: 3.5 s timeout, falls back to the last copy it saw, so the page never waits on Firestore.
+     Admin (strict = true): real errors are thrown. */
+  async function loadSettings(strict) {
+    const read = async () => {
+      await ensureFirebase();
+      const s = await db().collection(SETTINGS).get();
+      const o = {};
+      s.forEach((d) => {
+        const x = d.data();
+        o[d.id] = { visible: x.visible, order: Number.isFinite(x.order) ? x.order : null, featured: !!x.featured, categories: Array.isArray(x.categories) ? x.categories : null };
+      });
+      return o;
+    };
+    try {
+      const o = strict ? await read() : await Promise.race([read(), new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 3500))]);
+      try { localStorage.setItem(SETTINGS_CACHE, JSON.stringify(o)); } catch (e) { /* ignore */ }
+      return o;
+    } catch (e) {
+      if (strict) throw e;
+      try { return JSON.parse(localStorage.getItem(SETTINGS_CACHE) || '{}'); } catch (x) { return {}; }
+    }
+  }
+  /* a template with a settings doc follows it; without one, the old CFG.hiddenTemplates list still applies */
+  const isVisible = (id) => {
+    const s = lastSettings[id];
+    return s && s.visible !== undefined ? s.visible !== false : !(CFG.hiddenTemplates || []).includes(id);
+  };
+  function applySettings(def) {
+    const s = lastSettings[def.id] || {}, b = def._base || {};
+    const cats = s.categories && s.categories.length ? s.categories : null;
+    def.featured = !!s.featured;
+    def.categories = cats || b.categories;
+    def.occasion = cats ? cats[0] : b.occasion;
+  }
+
+  async function discoverTemplates(all) {
+    const [found, settings] = await Promise.all([
+      (async () => (await fetchList(new URL('templates.php', SITE).href))
+        || (await fetchList(new URL('templates/manifest.json', SITE).href)) || [])(),
+      loadSettings(!!all),
+    ]);
+    lastSettings = settings;
     const ids = [], seen = new Set();
-    const add = (id) => { if (id && !seen.has(id) && !hidden.has(id) && /^[A-Za-z0-9-]+$/.test(id)) { seen.add(id); ids.push(id); } };
+    const add = (id) => { if (id && !seen.has(id) && /^[A-Za-z0-9-]+$/.test(id) && (all || isVisible(id))) { seen.add(id); ids.push(id); } };
     found.forEach((f) => { if (f && f.id) tplVer[f.id] = f.v || ''; });
     (CFG.templates || []).forEach((id) => { if (!found.length || id in tplVer) add(id); });   /* your order first */
     found.slice().sort((a, b) => (b.t || 0) - (a.t || 0)).forEach((f) => add(f && f.id));    /* new folders next, newest first */
+    /* admin order wins; templates without an order keep their old position after the ordered ones */
+    const pos = new Map(ids.map((id, i) => [id, i]));
+    const rank = (id) => (settings[id] && settings[id].order != null ? settings[id].order : 1e6);
+    ids.sort((a, b) => rank(a) - rank(b) || pos.get(a) - pos.get(b));
     return ids;
   }
+
+  /* for the admin Templates page: every template, hidden or not, with its current settings */
+  async function listAllTemplates() {
+    const ids = await discoverTemplates(true);
+    const defs = (await Promise.all(ids.map(loadTemplate))).filter(Boolean);
+    return defs.map((d) => {
+      const s = lastSettings[d.id] || {}, b = d._base || {};
+      return {
+        id: d.id, name: d.name || d.id, card: cardImg(d),
+        baseCategories: (b.categories || [b.occasion]).filter(Boolean),
+        categories: s.categories || null,
+        visible: isVisible(d.id), featured: !!s.featured, hasSetting: !!lastSettings[d.id],
+      };
+    });
+  }
+
   async function loadTemplate(id) {
     if (!/^[A-Za-z0-9-]+$/.test(id || '')) return null;
     if (!registry.has(id)) { try { await loadScript(`${SITE}templates/${id}/register.js${tplVer[id] ? '?v=' + tplVer[id] : ''}`); } catch (e) { return null; } }
@@ -224,7 +291,12 @@
       return _fbLoad[n];
     }), Promise.resolve());
   }
+  /* admin.html passes its own signed-in Firebase app so the editor runs with the admin's login */
+  let APP_OVERRIDE = null;
+  function useApp(a) { APP_OVERRIDE = a; _db = null; }
+
   function app() {
+    if (APP_OVERRIDE) return APP_OVERRIDE;
     if (!window.firebase) throw new Error('Firebase SDK is not loaded on this page.');
     const f = CFG.firebase || {};
     if (!f.projectId || /YOUR_/.test(f.apiKey || '')) throw new Error('Firebase is not configured yet (js/inv-config.js).');
@@ -363,11 +435,15 @@
 
   /* =========================================================
      POPUP EDITOR
+     openEditor(templateId, { doc, admin, onClose })
+       admin = true  -> may edit ANY invitation, no customer drafts, no "Your invitations" entry,
+                        shows the real link when saved (used by admin.html)
+       onClose(published) is called when the editor closes
      ========================================================= */
   let uidc = 0;
   let openModal = null;
 
-  async function openEditor(templateId, { doc } = {}) {
+  async function openEditor(templateId, { doc, admin = false, onClose } = {}) {
     if (openModal) openModal.close();
     const def = await loadTemplate(templateId);
     if (!def) { alert('Template not found.'); return; }
@@ -386,9 +462,12 @@
     if (doc) {
       state = mergeData(def.defaults, doc.data);
       editingId = doc.id;
-      try { const u = await currentUser(); if (doc.ownerUid !== u.uid) { editingId = null; notice = 'This invitation was created in another browser, so it opened as a new copy.'; } } catch (e) { editingId = null; }
+      if (!admin) {   /* admin may edit ANY invitation; customers only their own */
+        try { const u = await currentUser(); if (doc.ownerUid !== u.uid) { editingId = null; notice = 'This invitation was created in another browser, so it opened as a new copy.'; } } catch (e) { editingId = null; }
+      }
     } else {
-      let draft = null; try { draft = JSON.parse(localStorage.getItem(draftKey) || 'null'); } catch (e) { /* ignore */ }
+      let draft = null;
+      if (!admin) { try { draft = JSON.parse(localStorage.getItem(draftKey) || 'null'); } catch (e) { /* ignore */ } }
       state = mergeData(def.defaults, draft || {});
     }
     let skipIntro = false;
@@ -444,7 +523,8 @@
     const post = (msg) => { try { frame.contentWindow.postMessage(msg, location.origin); } catch (e) { /* ignore */ } };
     const sendData = () => { post({ type: 'inv:data', data: state, base: SITE }); applySkips(frame, state); applySkipsRetry(frame, state); };
     const queueSend = debounce(sendData, 120);
-    const saveDraft = debounce(() => { if (!editingId) { try { localStorage.setItem(draftKey, JSON.stringify(state)); } catch (e) { /* ignore */ } } }, 400);
+    /* customer drafts only: admin work is never stored as a draft */
+    const saveDraft = debounce(() => { if (!editingId && !admin) { try { localStorage.setItem(draftKey, JSON.stringify(state)); } catch (e) { /* ignore */ } } }, 400);
     const changed = () => { queueSend(); saveDraft(); };
     const loadFrame = () => { frame.src = `${entryUrl(def)}?embed=preview${skipIntro ? '&skip=1' : ''}&t=${Date.now()}`; };
     /* Auto-open the card in the preview (same as the guest tapping the seal) and then scroll to the section being edited.
@@ -832,7 +912,7 @@
         box.append(
           el('button', { type: 'button', class: 'ip-iconbtn ip-sheet__x', 'aria-label': 'Close', text: '×', onclick: close }),
           el('h3', { text: editingId ? 'Update your invitation' : 'Publish your invitation' }),
-          el('p', { class: 'ip-hint', text: editingId ? 'Your link stays the same. Guests will see the new version.' : 'A private link is created for you and sent to your email.' }),
+          el('p', { class: 'ip-hint', text: editingId ? 'Your link stays the same. Guests will see the new version.' : (admin ? 'A private link is created. You will get it on the next screen.' : 'A private link is created for you and sent to your email.') }),
           err, go);
         go.addEventListener('click', async () => {
           err.hidden = true; go.disabled = true; go.textContent = 'Publishing…';
@@ -853,6 +933,26 @@
 
       const showDone = (id) => {
         published = true;
+        /* admin: show the real link (copy / open) - no email step */
+        if (admin) {
+          const link = shareUrl(id);
+          const inp = el('input', { type: 'text', readonly: true, value: link, 'aria-label': 'Invitation link' });
+          inp.addEventListener('focus', () => inp.select());
+          const copy = el('button', { type: 'button', class: 'ip-btn ip-btn--primary', text: 'Copy link' });
+          copy.addEventListener('click', async () => {
+            try { await navigator.clipboard.writeText(link); copy.textContent = 'Copied ✓'; } catch (e) { inp.select(); toast('Press Ctrl/Cmd + C to copy'); }
+          });
+          box.innerHTML = '';
+          box.append(
+            el('button', { type: 'button', class: 'ip-iconbtn ip-sheet__x', 'aria-label': 'Close', text: '×', onclick: close }),
+            el('h3', { text: 'Saved ✓' }),
+            el('p', { class: 'ip-hint', text: 'The invitation is live at this link. Send it to your client.' }),
+            el('div', { class: 'ip-linkbox' }, inp, copy),
+            el('div', { class: 'ip-row ip-row--wrap' },
+              el('a', { class: 'ip-btn ip-btn--ghost', href: link, target: '_blank', rel: 'noopener', text: 'Open' }),
+              el('button', { type: 'button', class: 'ip-btn ip-btn--ghost', text: 'Back to admin', onclick: returnHome })));
+          return;
+        }
         /* the real link is never put in the DOM - only a masked placeholder */
         const masked = shareUrl('').replace(/^https?:\/\//, '') + '••••••••••';
         const lock = el('div', { class: 'ip-lockurl', 'aria-label': 'Link hidden until you receive it by email' }, el('span', { text: '🔒 ' + masked }));
@@ -929,7 +1029,8 @@
         if (e.code === 'permission-denied') throw new Error('Permission denied. Check the Firestore rules (see firestore.rules).');
         throw e;
       }
-      addMine({ id: editingId, templateId: def.id, title, at: Date.now() });
+      /* admin work must not appear in the browser's "Your invitations" strip */
+      if (!admin) addMine({ id: editingId, templateId: def.id, title, at: Date.now() });
       return editingId;
     }
 
@@ -961,9 +1062,11 @@
     $('[data-act="publish"]', modal).addEventListener('click', openSheet);
     const onKey = (e) => { if (e.key !== 'Escape' || modal.querySelector('.ip-sheet')) return; if (modal.classList.contains('is-full')) setFull(false); else close(); };
     document.addEventListener('keydown', onKey);
-    /* after publishing + sending the link: leave the editor and show the Create Invitations landing page */
+    /* after publishing + sending the link: leave the editor and show the Create Invitations landing page
+       (admin: just close the editor - close() calls onClose so admin.html can refresh its list) */
     function returnHome() {
       close();
+      if (admin) return;
       try { history.replaceState(null, '', location.pathname); } catch (e) { /* ignore */ }
       if (gridHost) { renderMine(gridHost); window.scrollTo({ top: 0, behavior: 'smooth' }); }
       else location.href = 'create-invitation.html';
@@ -972,6 +1075,7 @@
       if (document.fullscreenElement) { try { document.exitFullscreen().catch(() => {}); } catch (e) { /* ignore */ } }
       window.removeEventListener('message', onMsg); document.removeEventListener('keydown', onKey);
       modal.remove(); document.documentElement.classList.remove('ip-lock'); openModal = null;
+      if (onClose) { try { onClose(published); } catch (e) { /* ignore */ } }
     }
     document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && modal.classList.contains('is-full') && matchMedia('(max-width:900px)').matches) modal.classList.remove('is-full'); });
     $('[data-act="close"]', modal).addEventListener('click', close);
@@ -1007,6 +1111,7 @@
     host.classList.add('ip-grid');
     const ids = await discoverTemplates();
     const defs = (await Promise.all(ids.map(loadTemplate))).filter(Boolean);
+    defs.forEach(applySettings);
     host.innerHTML = '';
     const categories = ['All', 'Wedding', 'Engagement', 'Save the date', 'Reception', 'Birthday', 'Baby shower'];
     /* a template with a brand-new category (e.g. "Housewarming") gets its filter chip automatically */
@@ -1014,6 +1119,7 @@
       c = String(c || '').trim();
       if (c && !categories.some((x) => x.toLowerCase() === c.toLowerCase())) categories.push(c);
     }));
+    if (defs.some((d) => d.featured)) categories.splice(1, 0, 'Featured');
     const filters = el('nav', { class: 'ip-filters', 'aria-label': 'Filter invitation templates' });
     const cards = [];
     let activeCategory = 'All';
@@ -1025,15 +1131,8 @@
         if (show) visible++;
       });
       empty.hidden = visible > 0;
-      const visibleCards = cards.filter(({ card }) => !card.hidden);
-      const currentOrder = Array.from(host.children).filter((node) => node.classList.contains('ip-card') && !node.hidden);
-      for (let i = visibleCards.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [visibleCards[i], visibleCards[j]] = [visibleCards[j], visibleCards[i]];
-      }
-      if (visibleCards.length > 1 && visibleCards.every(({ card }, i) => card === currentOrder[i])) {
-        [visibleCards[0], visibleCards[1]] = [visibleCards[1], visibleCards[0]];
-      }
+      /* keep the admin's order (no random shuffle), still animated */
+      const visibleCards = cards.filter(({ card }) => !card.hidden).sort((a, b) => a.rank - b.rank);
       visibleCards.forEach(({ card }, i) => {
         card.style.setProperty('--ip-shuffle-delay', `${i * 45}ms`);
         card.classList.remove('ip-card--shuffling');
@@ -1064,6 +1163,7 @@
     renderMine(host);
     defs.forEach((def, i) => {
       const values = (def.categories || [def.occasion || '']).map((value) => String(value).toLowerCase());
+      if (def.featured) values.push('featured');
       const { title, sub } = splitName(def);
       const tagLine = String(def.tag || '').split('·').slice(1).join('·').trim() || sub;
       const img = el('img', { class: 'ip-card__img', src: cardImg(def), alt: `${def.name} invitation template`, width: 390, height: 540, decoding: 'async', loading: i < 3 ? 'eager' : 'lazy' });
@@ -1072,13 +1172,14 @@
         el('span', { class: 'ip-card__stage' },
           img,
           el('span', { class: 'ip-card__occ', text: def.occasion || 'Invitation' }),
+          def.featured ? el('span', { class: 'ip-card__feat', text: '★ Featured' }) : null,
           el('span', { class: 'ip-card__anim' }, el('i'), 'Animated')),
         el('span', { class: 'ip-card__body' },
           el('span', { class: 'ip-card__info' }, el('b', { text: title }), tagLine ? el('small', { text: tagLine }) : null),
           el('span', { class: 'ip-card__go', 'aria-hidden': 'true', html: SVG(IC.arrow) })));
       card.addEventListener('click', () => openEditor(def.id));
       host.append(card);
-      cards.push({ card, values });
+      cards.push({ card, values, rank: i });
     });
     if (!defs.length) host.append(el('p', { text: 'No templates found.' }));
     /* "15+ Premium Designs": keep the number in step with the gallery */
@@ -1103,6 +1204,7 @@
     register, loadTemplate, entryUrl, mergeData, getInvitation, saveRsvp, listRsvps, upload,
     applySkips, applySkipsRetry, notifyHost, openRsvpWhatsApp, waLink, waDigits,
     openEditor, renderGrid, shareUrl, config: CFG,
+    useApp, listAllTemplates, loadSettings,
   };
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();

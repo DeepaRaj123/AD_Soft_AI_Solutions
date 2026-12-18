@@ -1808,3 +1808,5 @@ button.ip-chip {
 /* footer no longer looks like it hides the last field: soft edge + room to scroll */
 .ip-edit__foot { box-shadow: 0 -10px 14px -12px rgba(0,0,0,.18); position: relative; z-index: 1; }
 .ip-edit__scroll { padding-bottom: 40px; }
+
+.ip-card__feat{position:absolute;top:10px;right:10px;z-index:2;background:#b5d65a;color:#1f3a1a;font:700 11px/1 system-ui,sans-serif;letter-spacing:.3px;padding:6px 10px;border-radius:999px;box-shadow:0 2px 8px rgba(0,0,0,.18)}
