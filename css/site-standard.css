@@ -1803,3 +1803,41 @@ html body header .header-icon .header-social-icon a {
     min-width: 24px;
     min-height: 24px
 }
+/* =====================================================================
+   HEADER DROPDOWNS  (replaces the two "desktop dropdown" blocks)
+   Icons, logo marks, "New" badge and current-page state for every .ai-dropdown.
+   Accent = --dd-accent (default: site green). Product pages override it, e.g.
+   :root{--dd-accent:#7660F5;--dd-accent-rgb:118,96,245;--dd-accent-dark:#7660F5}
+   ===================================================================== */
+@media(min-width:992px){
+  html body header #navbarNav .dropdown-menu.ai-dropdown{border:0;border-radius:22px;padding:14px 16px!important;min-width:340px!important;width:max-content!important;max-width:calc(100vw - 32px)!important;background:#fff;box-shadow:0 26px 60px -20px rgba(25,60,20,.3),0 4px 16px rgba(0,0,0,.06)}
+  html body header #navbarNav .dropdown-menu.ai-dropdown li{padding:0!important;margin:0!important}
+  html body header #navbarNav .dropdown-menu.ai-dropdown li a{display:flex;align-items:center;justify-content:flex-start;gap:16px;padding:11px 20px 11px 12px!important;margin:0;font-size:16px;font-weight:500;line-height:1.35;text-align:left;color:#232323!important;white-space:nowrap;border-radius:12px;transition:background-color .2s,color .2s}
+  html body header #navbarNav .dropdown-menu.ai-dropdown li a>i{flex:0 0 24px;width:24px;text-align:center;font-size:18px}
+  html body header #navbarNav .dropdown-menu.ai-dropdown li a>.dd-mark{flex:0 0 24px;width:24px;height:22px}
+}
+@media(max-width:991px){
+  html body header #navbarNav .dropdown-menu.ai-dropdown li a{display:flex;align-items:center;text-align:left}
+  html body header #navbarNav .dropdown-menu.ai-dropdown li a>.dd-mark{flex:0 0 20px;width:20px;height:18px}
+}
+
+/* icons + logo marks (white PNG painted with the accent colour through a mask) */
+html body header #navbarNav .dropdown-menu.ai-dropdown li a>i{color:var(--dd-accent,#3f7a30)!important;opacity:1!important}
+html body header #navbarNav .dropdown-menu.ai-dropdown li a>.dd-mark{display:inline-block;background-color:var(--dd-accent,#3f7a30);-webkit-mask:center/contain no-repeat;mask:center/contain no-repeat}
+html body header #navbarNav .dropdown-menu.ai-dropdown li a>.dd-mark-eduzio{-webkit-mask-image:url("../images/eduzio/eduzio-mark-white.png");mask-image:url("../images/eduzio/eduzio-mark-white.png")}
+html body header #navbarNav .dropdown-menu.ai-dropdown li a>.dd-mark-zyntrio{-webkit-mask-image:url("../images/zyntrio/zyntrio-mark-white.png");mask-image:url("../images/zyntrio/zyntrio-mark-white.png")}
+
+/* "New" badge: always pushed to the right edge, so all badges line up */
+html body header #navbarNav .dropdown-menu.ai-dropdown li a>.dd-new{flex:0 0 auto;margin-left:auto;padding:2px 8px;border-radius:20px;background:var(--dd-accent,#3f7a30)!important;color:#fff!important;font-size:10px;font-weight:700;line-height:1.4;letter-spacing:.3px;text-transform:uppercase}
+
+/* hover */
+html body header #navbarNav .dropdown-menu.ai-dropdown li a:hover,
+html body header #navbarNav .dropdown-menu.ai-dropdown li a:focus-visible{background:rgba(var(--dd-accent-rgb,63,122,48),.1)!important;color:var(--dd-accent-dark,#2f5a25)!important}
+
+/* current page (add class="is-current" on that page's link): filled pill, white text, white icon */
+html body header #navbarNav .dropdown-menu.ai-dropdown li a.is-current,
+html body header #navbarNav .dropdown-menu.ai-dropdown li a.is-current:hover,
+html body header #navbarNav .dropdown-menu.ai-dropdown li a.is-current:focus-visible{background:var(--dd-accent,#3f7a30)!important;color:#fff!important;font-weight:600}
+html body header #navbarNav .dropdown-menu.ai-dropdown li a.is-current>i{color:#fff!important}
+html body header #navbarNav .dropdown-menu.ai-dropdown li a.is-current>.dd-mark{background-color:#fff}
+html body header #navbarNav .dropdown-menu.ai-dropdown li a.is-current>.dd-new{background:#fff!important;color:var(--dd-accent,#3f7a30)!important}
