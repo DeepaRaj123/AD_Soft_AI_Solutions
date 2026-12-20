@@ -166,6 +166,111 @@
             content: none !important;
             display: none !important
         }
+        /* ===== Header dropdown (shared block: same code on every page) =====
+           Colours come from the page theme (--base-color), so each page shows its own accent. */
+        html body header #zNav .dropdown-menu.ai-dropdown {
+            background: #fff !important;
+            border: 0 !important;
+            border-radius: 12px;
+            box-shadow: 0 18px 40px rgba(0, 0, 0, .18) !important;
+            padding: 10px 8px;
+        }
+
+        html body header #zNav .dropdown-menu.ai-dropdown li a {
+            display: flex;
+            align-items: center;
+            justify-content: flex-start;
+            gap: 12px;
+            padding: 10px 16px;
+            border-radius: 8px;
+            white-space: nowrap;
+            text-align: left;
+            background: transparent !important;
+            color: #232323 !important;
+        }
+
+        /* fixed icon slot: every label starts at the same x */
+        html body header #zNav .dropdown-menu.ai-dropdown li a > i,
+        html body header #zNav .dropdown-menu.ai-dropdown li a > .dd-mark {
+            flex: 0 0 20px;
+            width: 20px;
+            height: 20px;
+            margin: 0;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+            line-height: 1;
+            opacity: 1 !important;
+        }
+
+        html body header #zNav .dropdown-menu.ai-dropdown li a > i {
+            color: var(--base-color, #7660F5) !important;
+        }
+
+        /* logo marks: white PNG painted with the theme colour through a mask */
+        html body header #zNav .dropdown-menu.ai-dropdown li a > .dd-mark {
+            background-color: var(--base-color, #7660F5) !important;
+            -webkit-mask-position: center;
+            mask-position: center;
+            -webkit-mask-size: contain;
+            mask-size: contain;
+            -webkit-mask-repeat: no-repeat;
+            mask-repeat: no-repeat;
+        }
+
+        html body header #zNav .dropdown-menu.ai-dropdown li a > .dd-mark-eduzio {
+            -webkit-mask-image: url("images/eduzio/eduzio-mark-white.png");
+            mask-image: url("images/eduzio/eduzio-mark-white.png");
+        }
+
+        html body header #zNav .dropdown-menu.ai-dropdown li a > .dd-mark-zyntrio {
+            -webkit-mask-image: url("images/zyntrio/zyntrio-mark-white.png");
+            mask-image: url("images/zyntrio/zyntrio-mark-white.png");
+        }
+
+        /* hover */
+        html body header #zNav .dropdown-menu.ai-dropdown li a:hover,
+        html body header #zNav .dropdown-menu.ai-dropdown li a:focus {
+            background: rgba(var(--base-color-rgb, 118, 96, 245), .12) !important;
+            color: var(--base-color, #7660F5) !important;
+        }
+
+        /* current page: filled pill, white text and white icon */
+        html body header #zNav .dropdown-menu.ai-dropdown li a.is-current,
+        html body header #zNav .dropdown-menu.ai-dropdown li a.is-current:hover,
+        html body header #zNav .dropdown-menu.ai-dropdown li a.is-current:focus {
+            background: var(--base-color, #7660F5) !important;
+            color: #fff !important;
+            font-weight: 600;
+        }
+
+        html body header #zNav .dropdown-menu.ai-dropdown li a.is-current > i {
+            color: #fff !important;
+        }
+
+        html body header #zNav .dropdown-menu.ai-dropdown li a.is-current > .dd-mark {
+            background-color: #fff !important;
+        }
+
+        /* "New" badge */
+        html body header #zNav .dropdown-menu.ai-dropdown li a > .dd-new {
+            margin-left: auto;
+            padding: 2px 8px;
+            border-radius: 20px;
+            background: var(--base-color, #7660F5) !important;
+            color: #fff !important;
+            font-size: 10px;
+            font-weight: 700;
+            line-height: 1.4;
+            letter-spacing: .3px;
+            text-transform: uppercase;
+        }
+
+        html body header #zNav .dropdown-menu.ai-dropdown li a.is-current > .dd-new {
+            background: #fff !important;
+            color: var(--base-color, #7660F5) !important;
+        }
 
         .z-head .z-sub {
             display: block;
@@ -374,32 +479,6 @@
             }
         }
 
-        header .navbar .dropdown-menu.ai-dropdown {
-            background: #fff !important;
-            border: 0 !important;
-            border-radius: 6px;
-            box-shadow: 0 18px 40px rgba(0, 0, 0, .18) !important;
-            padding: 10px 8px
-        }
-
-        header .navbar .dropdown-menu.ai-dropdown li a {
-            color: #232323 !important;
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            padding: 10px 16px;
-            border-radius: 4px;
-            white-space: nowrap
-        }
-
-        header .navbar .dropdown-menu.ai-dropdown li a i {
-            color: #7660F5 !important
-        }
-
-        header .navbar .dropdown-menu.ai-dropdown li a:hover {
-            background: rgba(161, 140, 251, .15);
-            color: #7660F5 !important
-        }
 
         /* HERO */
         .zy-hero {
@@ -1675,15 +1754,6 @@
             }
         }
 
-        html body header .navbar .dropdown-menu.ai-dropdown li a:hover,
-        html body header .navbar .dropdown-menu.ai-dropdown li a:focus {
-            background: rgba(161, 140, 251, .15) !important;
-            color: #7660F5 !important
-        }
-
-        html body header .navbar .dropdown-menu.ai-dropdown li a:hover i {
-            color: #7660F5 !important
-        }
 
         .z-card .ic,
         .z-card .ic::before {
@@ -1692,12 +1762,6 @@
             visibility: visible !important
         }
 
-        header .navbar .dropdown-menu.ai-dropdown li a i {
-            color: #7660F5 !important;
-            opacity: 1 !important;
-            width: 18px;
-            text-align: center
-        }
 
         header .navbar .header-social-icon a,
         header .navbar .dropdown-toggle {
@@ -1809,7 +1873,7 @@
             padding: 40px 24px;
             margin-bottom: 20px;
             text-align: center;
---eduzio-sky: #0EA5E9; /* replace with your official code */
+--eduzio-sky: #0EA5E9; 
     background: var(--eduzio-sky) !important;
     box-shadow: 0 26px 50px -28px rgba(14, 165, 233, .7) !important;
             
@@ -2470,11 +2534,11 @@
                                     data-bs-toggle="dropdown" aria-expanded="false"></i>
                                 <ul class="dropdown-menu ai-dropdown" aria-labelledby="dDIY">
                                     <li><a href="create-invitation.html"><i
-                                                class="fa-solid fa-envelope-open-text"></i>Create Invitations <span
-                                                style="background:#7660F5;color:#fff;font-size:10px;font-weight:700;padding:2px 8px;border-radius:20px;margin-left:6px;text-transform:uppercase">New</span></a>
+                                                class="fa-solid fa-envelope-open-text"></i>Create Invitations <span class="dd-new">New</span></a>
                                     </li>
-                                    <li><a href="eduzio.html"><i class="fa-solid fa-briefcase"></i>Eduzio</a></li>
-                                    <li><a href="zyntrio.html"><i class="fa-solid fa-gears"></i>Zyntrio.AI</a></li>
+                                    <li><a href="eduzio.html" class="is-current"><span class="dd-mark dd-mark-eduzio" aria-hidden="true"></span>Eduzio <span class="dd-new">New</span></a></li>
+                                    <li><a href="zyntrio.html"><span class="dd-mark dd-mark-zyntrio" aria-hidden="true"></span>Zyntrio.AI <span class="dd-new">New</span></a></li>
+
                                 </ul>
                             </li>
                             <li class="nav-item"><a href="our-work.html" class="nav-link text-nowrap">Our Work</a></li>
