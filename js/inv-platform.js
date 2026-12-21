@@ -103,14 +103,26 @@
     try {
       p = p || {};
       const declined = /declin|regret|sorry|can.?t|cannot|unable|not attending|^no\b/i.test(p.attendance || '');
-      const lines = ['Hi! 😊', 'Thank you so much for the lovely invitation.', ''];
-      lines.push(`👤 *${p.name || 'Guest'}*`);
-      if (p.attendance) lines.push(`${declined ? '❌' : '✅'} *${p.attendance}*`);
-      if (p.guests && !declined) lines.push(`👥 *Guests: ${p.guests}*`);
-      if (p.phone) lines.push(`📞 ${p.phone}`);
-      if (p.message) lines.push(`💬 ${p.message}`);
-      lines.push('', declined ? 'Sorry to miss it. Sending my best wishes! 💐' : 'Looking forward to celebrating with you! 🎉');
-      const url = waLink((data && (data.rsvpWhatsapp || data.whatsapp)) || '', lines.join('\n'));
+      const names = data && data.groom && data.bride ? `${data.groom} & ${data.bride}`
+  : (data && (data.celebrant || data.title)) || 'your celebration';
+const lines = [
+  'Dear Hosts,',
+  '',
+  `Thank you for the kind invitation to *${names}*.`,
+  '',
+  '*RSVP Details*',
+  `Name: ${p.name || 'Guest'}`,
+];
+if (p.attendance) lines.push(`Response: ${p.attendance}`);
+if (p.guests && !declined) lines.push(`Number of guests: ${p.guests}`);
+if (p.dietary) lines.push(`Dietary preference: ${p.dietary}`);
+if (p.phone) lines.push(`Contact: ${p.phone}`);
+if (p.message) lines.push('', `Message: ${p.message}`);
+lines.push('', declined
+  ? 'We regret that we will be unable to attend. Wishing you a wonderful celebration.'
+  : 'We look forward to celebrating with you.');
+lines.push('', 'Warm regards,', p.name || 'Guest');
+ const url = waLink((data && (data.rsvpWhatsapp || data.whatsapp)) || '', lines.join('\n'));
       if (!url) return;
       const w = window.open(url, '_blank');
       if (w) return;
