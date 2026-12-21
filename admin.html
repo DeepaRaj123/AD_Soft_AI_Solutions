@@ -158,8 +158,7 @@ body.dev .tbl th:nth-child(1),body.dev .tbl td:nth-child(1),body.dev .tbl th:nth
     <button class="nav on" data-view="dashboard"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg><span>Dashboard</span></button>
     <button class="nav" data-view="projects"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/><path d="M2 13h20"/></svg><span>Projects</span></button>
     <button class="nav" data-view="team"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2"/><circle cx="10" cy="7" r="4"/><path d="M21 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg><span>Team</span></button>
-    <button class="nav" data-view="leads"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></svg><span>Invitation creators</span></button>
-    <button class="nav" data-view="invitations"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4z"/><path d="M8 9h8M8 13h8M8 17h5"/></svg><span>Invitations</span></button>
+    <button class="nav" data-view="invitations"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4z"/><path d="M8 9h8M8 13h8M8 17h5"/></svg><span>Created Invitations</span></button>
     <button class="nav" data-view="templates"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/><rect x="13" y="13" width="8" height="8" rx="1.5"/></svg><span>Templates</span></button>
     <div class="grow"></div>
     <a class="btn sm" href="our-work" target="_blank" rel="noopener" style="justify-content:center;margin:0 6px 6px">View website ↗</a>
@@ -700,7 +699,7 @@ function drawInvitations() {
   const list = all.filter((i) => (!state.invTpl || i.templateId === state.invTpl) && (!state.invStatus || invStatus(i) === state.invStatus) &&
     (!q || ((i.title || '') + ' ' + i.id + ' ' + (i.templateId || '') + ' ' + i._emails.join(' ')).toLowerCase().includes(q)));
   const live = all.filter((i) => invStatus(i) === 'published').length;
-  main().innerHTML = '<h2>Invitations</h2><p class="sub">Every invitation created on the site. Edit any of them in the same editor customers use.</p>' +
+  main().innerHTML = '<h2>Created Invitations</h2><p class="sub">Every invitation created on the site. Edit any of them in the same editor customers use.</p>' +
     '<div class="cards"><div class="stat"><b>' + all.length + '</b><span>Total</span></div><div class="stat"><b>' + live + '</b><span>Published</span></div><div class="stat"><b>' + (all.length - live) + '</b><span>Unpublished</span></div></div>' +
     '<div class="bar"><input type="search" id="q" placeholder="Search title, email, link id, template…" value="' + esc(state.invQ) + '">' +
     '<select id="tpl"><option value="">All templates</option>' + tpls.map((t) => '<option value="' + esc(t) + '"' + (state.invTpl === t ? ' selected' : '') + '>' + esc(t) + '</option>').join('') + '</select>' +
