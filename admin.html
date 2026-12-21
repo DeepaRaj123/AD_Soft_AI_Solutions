@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
+<script src="js/tpl-sw-register.js"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow,noarchive">
@@ -124,6 +125,11 @@ td .acts{display:flex;gap:6px;flex-wrap:wrap}
   .row2{grid-template-columns:1fr}
 }
 </style>
+<style>
+/* developer login: Templates only, no gallery settings */
+body.dev aside button.nav:not([data-view="templates"]){display:none}
+body.dev .tbl th:nth-child(1),body.dev .tbl td:nth-child(1),body.dev .tbl th:nth-child(n+4):nth-child(-n+6),body.dev .tbl td:nth-child(n+4):nth-child(-n+6),body.dev [data-act="reset"]{display:none}
+</style>
 </head>
 <body>
 
@@ -169,8 +175,10 @@ td .acts{display:flex;gap:6px;flex-wrap:wrap}
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <script src="js/inv-config.js"></script>
-<script src="js/inv-platform.js"></script>
+<script src="js/inv-platform.js?v=20261221"></script>
+<script src="js/tpl-upload.js?v=20261222"></script>
 
 <script>
 (function () {
@@ -261,14 +269,21 @@ $('#btnOut').addEventListener('click', () => auth.signOut());
 auth.onAuthStateChanged(async (user) => {
   if (!user || user.isAnonymous) { showLogin(); return; }
   /* Is this Google account an admin? Rules allow reading invitationLeads only for admins. */
+  let isDev = false;
   try { await db.collection(COLS.leads).limit(1).get(); }
   catch (e) {
     if (e.code === 'permission-denied') {
+      /* developers (developers/<UID>) get the Templates page only */
+      try { isDev = (await db.collection('developers').doc(user.uid).get()).exists; } catch (er) { console.error('developers check failed:', er); }
+    }
+    if (e.code === 'permission-denied' && !isDev) {
       showLogin('The account ' + (user.email || '') + ' is not an admin. Add this UID to isAdmin() in firestore.rules and publish the rules:  ' + user.uid);
       auth.signOut(); return;
     }
   }
   state.user = user;
+  state.isDev = isDev;
+  document.body.classList.toggle('dev', isDev);
   /* the invitation editor + template list now run with THIS admin login */
   if (window.InvitationPlatform) window.InvitationPlatform.useApp(firebase.app());
   $('#login').hidden = true; $('#app').hidden = false;
@@ -283,6 +298,7 @@ function showLogin(msg) {
 /* ============ navigation ============ */
 document.querySelectorAll('aside button.nav').forEach((b) => b.addEventListener('click', () => go(b.dataset.view)));
 function go(view) {
+  if (state.isDev) view = 'templates';
   state.view = view;
   document.querySelectorAll('aside button.nav').forEach((b) => b.classList.toggle('on', b.dataset.view === view));
   ({ dashboard: viewDashboard, projects: viewProjects, team: viewTeam, leads: viewLeads, invitations: viewInvitations, templates: viewTemplates })[view]();
@@ -805,10 +821,36 @@ async function moveTpl(id, dir) {
   await b.commit(); state.tpls = list;
 }
 
+/* Delete button, only for uploaded (Firestore) templates. Folder templates must be removed from the server. */
+async function addTplDelete() {
+  const snap = await db.collection('templates').get();
+  snap.docs.forEach((doc) => {
+    const acts = Array.from(main().querySelectorAll('tr[data-id]')).filter((tr) => tr.dataset.id === doc.id).map((tr) => tr.querySelector('.acts'))[0];
+    if (!acts || acts.querySelector('[data-act=tpldel]')) return;
+    const btn = document.createElement('button');
+    btn.className = 'btn sm danger'; btn.dataset.act = 'tpldel'; btn.textContent = 'Delete';
+    btn.onclick = () => deleteTpl(doc.id, doc.data()).catch((e) => toast(niceError(e), true));
+    acts.appendChild(btn);
+  });
+}
+async function deleteTpl(id, d) {
+  const used = (await db.collection(COLS.inv).where('templateId', '==', id).get()).size;
+  const warn = used ? '<br><br><b>' + used + ' invitation(s) use this template and will stop working.</b> To only remove it from the gallery, cancel and switch Visible off.' : '';
+  if (!(await confirmBox('Delete template', 'Permanently delete <b>' + esc(d.name || id) + '</b> and its files? This cannot be undone.' + warn, 'Delete'))) return;
+  const ref = db.collection('templates').doc(id);
+  await ref.delete();
+  const blobs = [];
+  (d.chunks || []).forEach((n, fi) => { for (let ci = 0; ci < n; ci++) blobs.push(ref.collection('blobs').doc('v' + d.version + '_' + fi + '_' + ci).delete()); });
+  await Promise.all(blobs);
+  await db.collection(COLS.settings).doc(id).delete();
+  toast('Template deleted ✓'); viewTemplates();
+}
+
 function drawTemplates() {
   const list = state.tpls;
   const cats = Array.from(new Set(list.flatMap((t) => (t.categories || t.baseCategories)))).filter(Boolean).sort();
   main().innerHTML = '<h2>Templates</h2><p class="sub">Controls the gallery on <b>Create Invitations</b>. Each change is saved instantly. Hiding a template does not affect invitations already published with it.</p>' +
+    '<div class="bar"><button class="btn primary" id="tplUpload">Upload template</button></div><div id="tplDrafts"></div>' +
     '<div class="panel" style="font-size:13px;color:var(--muted)">Category: type one or more, separated by commas (e.g. <i>Wedding, Reception</i>). Leave empty to use the template’s own category (shown as the placeholder). ' +
     'Templates without settings still follow the old <code>hiddenTemplates</code> list in inv-config.js. A folder that has a <code>.hidden</code> file may not be listed by templates.php, so it won’t show here: delete that file and hide it with the switch instead.</div>' +
     (list.length ? '<div class="tbl"><table><thead><tr><th style="width:46px">Order</th><th>Card</th><th>Template</th><th>Category</th><th>Featured</th><th>Visible</th><th>Actions</th></tr></thead><tbody>' +
@@ -822,6 +864,15 @@ function drawTemplates() {
         (t.hasSetting ? '<button class="btn sm" data-act="reset" title="Remove admin settings for this template">Reset</button>' : '') + '</div></td></tr>').join('') +
       '</tbody></table></div><datalist id="tplcats">' + cats.map((c) => '<option value="' + esc(c) + '">').join('') + '</datalist>'
       : '<div class="panel empty">No templates found. Check templates.php / templates/manifest.json.</div>');
+
+  const up = {
+    db, user: state.user, esc, toast, niceError, openModal, confirmBox,
+    takenIds: new Set(list.map((t) => t.id).concat(CFG.templates || []).map((x) => x.toLowerCase())),
+    refresh: () => { if (state.view === 'templates') viewTemplates(); },
+  };
+  $('#tplUpload').onclick = () => window.TemplateUpload.openUpload(up);
+  window.TemplateUpload.drawDrafts($('#tplDrafts'), up);
+  if (!state.isDev) addTplDelete().catch((e) => toast(niceError(e), true));
 
   main().querySelectorAll('tr[data-id]').forEach((tr) => {
     const id = tr.dataset.id, t = state.tpls.find((x) => x.id === id);

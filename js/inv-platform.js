@@ -236,17 +236,42 @@
     def.occasion = cats ? cats[0] : b.occasion;
   }
 
+  /* templates uploaded in the admin panel (Firestore templates/{id}, published only).
+     Same 3.5 s limit and cached fallback as the settings. */
+  const UPLOADS_CACHE = 'inv:tplUploads';
+  async function fetchUploaded(strict) {
+    const read = async () => {
+      await ensureFirebase();
+      const s = await db().collection('templates').where('status', '==', 'published').get();
+      return s.docs.map((d) => {
+        const x = d.data();
+        return { id: d.id, v: 'u' + x.version, t: (x.publishedAt && x.publishedAt.seconds) || 0 };
+      });
+    };
+    try {
+      const list = await Promise.race([read(), new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), strict ? 10000 : 3500))]);
+      try { localStorage.setItem(UPLOADS_CACHE, JSON.stringify(list)); } catch (e) { /* ignore */ }
+      return list;
+    } catch (e) {
+      console.warn('[InvitationPlatform] uploaded templates not loaded:', e.message);
+      try { return JSON.parse(localStorage.getItem(UPLOADS_CACHE) || '[]'); } catch (x) { return []; }
+    }
+  }
+
   async function discoverTemplates(all) {
-    const [found, settings] = await Promise.all([
+    const [local, settings, uploaded] = await Promise.all([
       (async () => (await fetchList(new URL('templates.php', SITE).href))
         || (await fetchList(new URL('templates/manifest.json', SITE).href)) || [])(),
       loadSettings(!!all),
+      fetchUploaded(!!all),
     ]);
+    /* a folder on the server wins over an upload with the same id */
+    const found = local.concat(uploaded.filter((u) => !local.some((f) => f && f.id === u.id)));
     lastSettings = settings;
     const ids = [], seen = new Set();
     const add = (id) => { if (id && !seen.has(id) && /^[A-Za-z0-9-]+$/.test(id) && (all || isVisible(id))) { seen.add(id); ids.push(id); } };
     found.forEach((f) => { if (f && f.id) tplVer[f.id] = f.v || ''; });
-    (CFG.templates || []).forEach((id) => { if (!found.length || id in tplVer) add(id); });   /* your order first */
+    (CFG.templates || []).forEach((id) => { if (!local.length || id in tplVer) add(id); });   /* your order first */
     found.slice().sort((a, b) => (b.t || 0) - (a.t || 0)).forEach((f) => add(f && f.id));    /* new folders next, newest first */
     /* admin order wins; templates without an order keep their old position after the ordered ones */
     const pos = new Map(ids.map((id, i) => [id, i]));
