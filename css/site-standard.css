@@ -1824,8 +1824,8 @@ html body header .header-icon .header-social-icon a {
 /* icons + logo marks (white PNG painted with the accent colour through a mask) */
 html body header #navbarNav .dropdown-menu.ai-dropdown li a>i{color:var(--dd-accent,#3f7a30)!important;opacity:1!important}
 html body header #navbarNav .dropdown-menu.ai-dropdown li a>.dd-mark{display:inline-block;background-color:var(--dd-accent,#3f7a30);-webkit-mask:center/contain no-repeat;mask:center/contain no-repeat}
-html body header #navbarNav .dropdown-menu.ai-dropdown li a>.dd-mark-eduzio{-webkit-mask-image:url("../images/eduzio/eduzio-mark-white.png");mask-image:url("../images/eduzio/eduzio-mark-white.png")}
-html body header #navbarNav .dropdown-menu.ai-dropdown li a>.dd-mark-zyntrio{-webkit-mask-image:url("../images/zyntrio/zyntrio-mark-white.png");mask-image:url("../images/zyntrio/zyntrio-mark-white.png")}
+html body header #navbarNav .dropdown-menu.ai-dropdown li a>.dd-mark-eduzio{-webkit-mask-image:url("images/eduzio/eduzio-mark-white.png");mask-image:url("images/eduzio/eduzio-mark-white.png")}
+html body header #navbarNav .dropdown-menu.ai-dropdown li a>.dd-mark-zyntrio{-webkit-mask-image:url("images/zyntrio/zyntrio-mark-white.png");mask-image:url("images/zyntrio/zyntrio-mark-white.png")}
 
 /* "New" badge: always pushed to the right edge, so all badges line up */
 html body header #navbarNav .dropdown-menu.ai-dropdown li a>.dd-new{flex:0 0 auto;margin-left:auto;padding:2px 8px;border-radius:20px;background:var(--dd-accent,#3f7a30)!important;color:#fff!important;font-size:10px;font-weight:700;line-height:1.4;letter-spacing:.3px;text-transform:uppercase}
