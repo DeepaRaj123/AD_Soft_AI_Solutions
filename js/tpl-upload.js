@@ -53,7 +53,8 @@
       size += data.length;
       if (data.length > LIMITS.fileMB * MB || size > LIMITS.totalMB * MB) throw new Error('The unpacked files are larger than allowed.');
       if (/^(html|css|js|json|txt|svg)$/.test(ext(path)) && /<\?php/i.test(new TextDecoder().decode(data))) throw new Error(`${path}: contains PHP code`);
-      files.push({ path, data, type: TYPES[ext(path)] });
+      const low = path.toLowerCase();
+      files.push({ path: ['register.js', 'index.html', 'card.jpg'].includes(low) ? low : path, data, type: TYPES[ext(path)] });
     }
     for (const need of ['register.js', 'index.html']) {
       if (!files.some((f) => f.path === need)) throw new Error(`${need} is missing. It must be at the top level of the zip.`);
@@ -106,11 +107,26 @@
   }
 
   /* ---------------- admin UI ---------------- */
+  function howToFix(msg) {
+    const tips = [
+      [/is missing/, 'Select the files themselves (or their one folder), compress them, and choose the new zip.'],
+      [/did not call/, 'register.js must contain InvitationPlatform.register({ id: "my-birthday", name: "My Birthday", … }). A plain web page script will not work.'],
+      [/has an error/, 'Open register.js and correct the line with the error, then zip again.'],
+      [/already (published|used)/, 'Change the id in register.js, then zip again.'],
+      [/could not be opened/, 'Use a normal .zip file (not .rar or .7z).'],
+    ];
+    const hit = tips.find(([re]) => re.test(msg));
+    return hit ? '\n\nHow to fix: ' + hit[1] : '';
+  }
+
   /* ctx = { db, user, esc, toast, niceError, openModal, confirmBox, takenIds:Set, refresh() } */
   function openUpload(ctx) {
     let ready = null;
-    const m = ctx.openModal('Upload a template', '<div class="f"><label for="tplZip">Template zip</label><input type="file" id="tplZip" accept=".zip">' +
-      `<div class="hint">register.js, index.html and card.jpg at the top level. Up to ${LIMITS.zipMB} MB.</div></div>` +
+    const m = ctx.openModal('Upload a template',
+      '<div class="f"><label for="tplZip" id="tplDrop" style="display:block;border:2px dashed var(--muted);border-radius:12px;padding:24px;text-align:center;cursor:pointer">' +
+      '<b>Drag your zip here, or choose a file</b><br><input type="file" id="tplZip" accept=".zip" style="margin-top:10px"></label>' +
+      `<div class="hint">The zip needs these three files (up to ${LIMITS.zipMB} MB):<br>index.html: the invitation page<br>register.js: the template's id and name<br>card.jpg: the gallery picture</div></div>` +
+      '<img id="tplThumb" alt="Gallery card preview" hidden style="display:block;max-height:180px;max-width:100%;margin:0 auto 10px;border-radius:8px">' +
       '<div id="tplReport" role="status" style="white-space:pre-line"></div><div class="bar-progress" id="tplProg" hidden><i></i></div>', 'Upload as draft', async () => {
       if (!ready) { ctx.toast('Choose a zip that passes the checks first.', true); return false; }
       const { def, files, size, version, old } = ready;
@@ -125,7 +141,9 @@
             const part = f.data.subarray(ci * CHUNK, (ci + 1) * CHUNK);
             await col.doc(blobId(version, fi, ci)).set({ data: firebase.firestore.Blob.fromUint8Array(part), path: f.path });
             done.push(blobId(version, fi, ci)); sent += part.length;
-            prog.firstElementChild.style.width = Math.round((sent / Math.max(size, 1)) * 100) + '%';
+            const pct = Math.round((sent / Math.max(size, 1)) * 100);
+            prog.firstElementChild.style.width = pct + '%';
+            m.form.querySelector('#tplReport').textContent = `Uploading… ${pct}%. Keep this window open.`;
           }
           chunks.push(n);
         }
@@ -142,9 +160,14 @@
 
     const report = m.form.querySelector('#tplReport');
     let run = 0;
-    m.form.querySelector('#tplZip').addEventListener('change', async (e) => {
+    const input = m.form.querySelector('#tplZip'), drop = m.form.querySelector('#tplDrop'), thumb = m.form.querySelector('#tplThumb');
+    ['dragover', 'drop'].forEach((t) => drop.addEventListener(t, (e) => {
+      e.preventDefault();
+      if (t === 'drop' && e.dataTransfer.files.length) { input.files = e.dataTransfer.files; input.dispatchEvent(new Event('change')); }
+    }));
+    input.addEventListener('change', async (e) => {
       const f = e.target.files[0], mine = ++run;
-      ready = null; if (!f) return;
+      ready = null; thumb.hidden = true; if (!f) return;
       report.textContent = 'Checking…';
       try {
         if (!window.JSZip) throw new Error('The zip reader did not load. Check your connection and reload the page.');
@@ -157,8 +180,10 @@
         if (!old && ctx.takenIds.has(def.id.toLowerCase())) throw new Error(`"${def.id}" is already used by a template on the website. Give this one a new id.`);
         if (mine !== run) return;
         ready = { def, ...z, old, version: old ? old.version + 1 : 1 };
-        report.textContent = `Ready: ${def.name} (${def.id}), ${z.files.length} files, ${(z.size / MB).toFixed(1)} MB.` + (old ? '\nThis replaces the earlier draft.' : '');
-      } catch (err) { if (mine === run) report.textContent = ctx.niceError(err); }
+        const card = z.files.find((x) => x.path === 'card.jpg');
+        if (card) { if (thumb.src) URL.revokeObjectURL(thumb.src); thumb.src = URL.createObjectURL(new Blob([card.data], { type: card.type })); thumb.hidden = false; }
+        report.textContent = `✅ Ready: ${def.name} (${def.id}), ${z.files.length} files, ${(z.size / MB).toFixed(1)} MB.` + (old ? '\nThis replaces the earlier draft.' : '') + '\nNext: press “Upload as draft”, then Preview and Publish.';
+      } catch (err) { if (mine === run) { const msg = ctx.niceError(err); report.textContent = '❌ ' + msg + howToFix(msg); } }
     });
   }
 
