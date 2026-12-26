@@ -1089,10 +1089,33 @@ const listen=function(){
    document.querySelectorAll('[data-dt]').forEach(n=>n.textContent=n.dataset.dt.replace(/(\d{1,2})(\s*\|?\s*)([A-Za-z]{3,9})(\s*\|?\s*)(\d{4})/,(m,a,s1,b,s2)=>x.getDate()+s1+long+s2+x.getFullYear()));
    document.querySelectorAll('[data-date]').forEach(n=>{if(n.dataset.t){n.dataset.t=v+'T10:00';return}const b=n.querySelectorAll('b');(b.length==1?[x.getDate()+' '+long+' '+x.getFullYear()]:[x.getDate(),x.toLocaleString('en',{month:'short'}),x.getFullYear()]).forEach((t,i)=>{if(b[i])b[i].textContent=t})});
    document.querySelectorAll('[data-link*="dates="]').forEach(o=>o.dataset.link=o.dataset.link.replace(/\d{8}(?=T)/g,v.replace(/-/g,'')))}}});
- const receiver=()=>document.querySelector('.rs')?.dataset.to.trim()||'';
- document.addEventListener('click',e=>{const b=e.target.closest('.rs button');if(!b)return;e.stopImmediatePropagation();e.preventDefault();const n=b.closest('.rs'),t=receiver(),msg=[...n.querySelectorAll('input,textarea')].map(f=>f.title+': '+f.value).join('\n');
-  const u=t.includes('@')?'mailto:'+t+'?subject=RSVP&body='+encodeURIComponent(msg):'https://wa.me/'+t.replace(/\D/g,'')+'?text='+encodeURIComponent(msg);
-  let a=n.querySelector('a');if(!a){a=document.createElement('a');a.target='_blank';a.rel='noopener';a.style.cssText='display:block;padding:8px;font-weight:600;color:inherit';a.textContent='Not opened? Tap here to send';n.append(a)}a.href=u;window.open(u,'_blank')},true);
+ let inv={};addEventListener('message',e=>{if(e.data?.type==='inv:data')inv=e.data.data||{}});
+ const host=()=>{try{return parent.InvitationPlatform||window.InvitationPlatform}catch{return window.InvitationPlatform}};
+ const invId=()=>{try{return new URLSearchParams(parent.location.search).get('id')}catch{return new URLSearchParams(location.search).get('id')}};
+ const owner=async()=>{const P=host(),id=invId();let d={...inv};if(P&&id&&!(d.rsvpWhatsapp||d.rsvpEmail)){try{d={...(await P.getInvitation(id))?.data,...d}}catch{}}return d};
+ let early={};setTimeout(()=>owner().then(d=>early=d),600);
+ document.addEventListener('click',async e=>{const b=e.target.closest('.rs button');if(!b)return;e.stopImmediatePropagation();e.preventDefault();
+  const n=b.closest('.rs'),els=[...n.querySelectorAll('input,textarea')],get=re=>els.find(f=>re.test(f.title))?.value.trim()||'';
+  let note=n.querySelector('small.st');if(!note){note=document.createElement('small');note.className='st';note.style.cssText='display:block;text-align:center;padding:6px;font-weight:600;color:inherit';n.append(note)}
+  const extra=els.filter(f=>/date|arriv/i.test(f.title)&&f.value).map(f=>f.title+': '+f.value);
+  const r={name:get(/name/i),email:get(/mail/i),phone:get(/phone|mobile/i),guests:get(/guest|count/i),message:[get(/msg|message/i),...extra].filter(Boolean).join(' | '),attendance:'Attending'};
+  if(!r.name){note.textContent='Please enter your name';return}
+  const d={...early,...inv},P=host(),id=invId();let num=String(d.rsvpWhatsapp||n.dataset.to||'').replace(/\D/g,'');if(num.length==10)num='91'+num;
+  if(P?.openRsvpWhatsApp){if(num.length>=11)P.openRsvpWhatsApp({...d,rsvpWhatsapp:num},r)}
+  else if(num.length>=11)window.open('https://wa.me/'+num+'?text='+encodeURIComponent(els.map(f=>f.title+': '+f.value).join('\n')),'_blank');
+  if(!P||!id){note.textContent='Preview: replies are saved only on the published share link';return}
+  b.disabled=true;note.textContent='Sending…';
+  try{await P.saveRsvp(id,r);note.textContent='Thank you! Your reply is saved.';els.forEach(f=>f.value='');const all=await owner();P.notifyHost(all,r,id).catch(()=>{})}
+  catch(err){console.warn(err);note.textContent='Could not save your reply. Please try again.'}
+  b.disabled=false},true);
+ addEventListener('message',e=>{const m=e.data||{};if(m.type!=='inv:data')return;const d=m.data||{};
+  document.querySelectorAll('#stage>section').forEach(s=>{const all=[...s.querySelectorAll('[data-ev]')];if(!all.length)return;
+   const ids=[...new Set(all.map(n=>n.dataset.ev))],set=k=>all.filter(n=>n.dataset.ev===k),on=k=>d['on_'+k]!==false&&[...s.querySelectorAll(`[data-f^="${k}"]`)].some(n=>n.textContent.trim());
+   if(!all[0].classList.contains('el')){all.forEach(n=>n.style.display=on(n.dataset.ev)?'':'none');return}
+   if(!s._ev){const top=n=>parseFloat(n.style.top)||0,pos=ids.map(k=>set(k).map(n=>[n.style.left,n.style.top])),step=ids.length>1?parseFloat(pos[1][0][1])-parseFloat(pos[0][0][1]):0,first=parseFloat(pos[0][0][1]);
+    s._ev={pos,step:step>40?step:0,H:parseFloat(s.style.height),below:[...s.querySelectorAll(':scope>.el:not([data-ev])')].filter(n=>top(n)+(parseFloat(n.style.height)||40)/2>first+step/2).map(n=>[n,top(n)])}}
+   const c=s._ev;let j=0;ids.forEach(k=>{const show=on(k);set(k).forEach((n,x)=>{n.style.display=show?'':'none';const p=show&&c.pos[j]?.[x];if(p){n.style.left=p[0];n.style.top=p[1]}});if(show)j++});
+   const cut=(ids.length-j)*c.step;s.style.height=c.H-cut+'px';c.below.forEach(([n,t])=>n.style.top=t-cut+'px')})});
  if(/[?&]skip=1/.test(location.search))document.querySelector('.cover')?.click();
  {const st=document.getElementById('stage'),s=st&&st.querySelector(':scope>section');if(s){const H=parseFloat(s.style.height),els=[...s.children].map(n=>({n,t:parseFloat(n.style.top)||0,w:n.offsetWidth,h:n.offsetHeight}));
  const run=()=>{const z=Math.min(innerWidth/400,1.4),h=innerHeight/z,r=Math.max(1,h/H);st.style.zoom=z;s.style.height=H*r+'px';s.style.zoom=Math.min(1,h/H);s.style.width='400px';s.style.margin='0 auto';s.style.overflow='hidden';
@@ -1121,7 +1144,7 @@ pack=async function(html){
  html=html.replace(/data:image\/([\w+.-]+);base64,([A-Za-z0-9+\/=]+)/g,(m,type)=>{if(!seen.has(m)){const n=`images/img${seen.size+1}.${type.replace('jpeg','jpg').replace('+xml','')}`;seen.set(m,n);files.push([n,bytes(m)])}return seen.get(m)});
  let js='';html=html.replace(/<script>([\s\S]*)<\/script>/,(m,code)=>{js=`(()=>{\n${code.trim()}\n;(${listen})();\n})();`;return'<script src="script.js"><\/script>'});
  let at=0;const bounds=(D.hs||Array(Math.ceil(D.h/640)).fill(640)).map(h=>{const v=at;at+=h;return v});
- const doc=new DOMParser().parseFromString(html,'text/html'),{defaults,schema}=shareFields(doc,sectionize(doc.getElementById('stage'),bounds));
+ const doc=new DOMParser().parseFromString(html,'text/html'),{defaults,schema}=eventFields(doc,shareFields(doc,sectionize(doc.getElementById('stage'),bounds)));
  const cv=doc.querySelector('.cover');if(cv){doc.body.prepend(cv);const st=doc.createElement('style');st.textContent='.cover:not(.go)~#stage{visibility:hidden}';doc.head.append(st)}
  html='<!doctype html>'+doc.documentElement.outerHTML;
  const reg=`InvitationPlatform.register(${JSON.stringify({id,name,occasion:occ,categories:[occ],defaults,schema},null,1)});\n`;
@@ -1165,6 +1188,23 @@ function shareFields(doc,r){
  date=date||seen.d||'';
  if(date){r.defaults.date=date;r.schema[0].fields.unshift({type:'date',path:'date',label:'Event date (updates everywhere)'});
   const x=new Date(date+'T10:00');doc.querySelectorAll('[data-date]').forEach(n=>{if(n.getAttribute('data-t'))n.setAttribute('data-t',date+'T10:00');else{const b=n.querySelectorAll('b');(b.length==1?[x.getDate()+' '+x.toLocaleString('en',{month:'long'})+' '+x.getFullYear()]:[x.getDate(),x.toLocaleString('en',{month:'short'}),x.getFullYear()]).forEach((t,i)=>{if(b[i])b[i].textContent=t})}})}
+ return r}
+</script>
+<script>
+function eventFields(doc,r){
+ let N=0;const span=(k,t)=>{const s=doc.createElement('span');s.dataset.f=k;s.textContent=t;return s};
+ doc.querySelectorAll('#stage>section').forEach((s,i)=>{const g=r.schema[i];if(!g)return;const made=[],used=new Set(),cy=o=>(parseFloat(o.style.top)||0)+(parseFloat(o.style.height)||o.offsetHeight||100)/2;
+  const make=(time,name,host,box,photo)=>{const k='ev'+(++N);box.dataset.ev=k;r.defaults[k+'a']=time;r.defaults[k+'b']=name;r.defaults['on_'+k]=true;
+   host.append(span(k+'a',time),'\n',span(k+'b',name));const n=made.length/4|0,label='Event '+(n+1);let img={type:'text',path:k+'c',label:label+' note'};
+   if(photo){const p=photo.querySelector('[data-img]').dataset.img;img=g.fields.find(f=>f.path===p);if(img){img.label=label+' photo';g.fields=g.fields.filter(f=>f.path!==p&&f.path!=='on_'+p);delete r.defaults['on_'+p];photo.dataset.ev=k}}
+   made.push({type:'text',path:k+'a',label:label+' time'},{type:'text',path:k+'b',label:label+' name'},photo&&img?img:{type:'text',path:k+'x',label:label+' extra'},{type:'toggle',path:'on_'+k,label:'Show '+label.toLowerCase()})};
+  s.querySelectorAll('.el>.in[data-f]').forEach(n=>{const L=n.textContent.split('\n').map(t=>t.trim()).filter(Boolean),t=L.findIndex(x=>/^\d{1,2}([:.]\d{2})?\s*([ap]\.?m\.?)/i.test(x));if(t<0||L.length<2)return;
+   const p=n.dataset.f,box=n.closest('.el');delete r.defaults[p];g.fields=g.fields.filter(f=>f.path!==p);n.removeAttribute('data-f');n.textContent='';n.style.whiteSpace='pre-wrap';
+   const photo=[...s.querySelectorAll('.el')].filter(o=>!used.has(o)&&o.querySelector(':scope>[data-img]')&&parseFloat(o.style.width)<380&&Math.abs(cy(o)-cy(box))<100).sort((a,b)=>Math.abs(cy(a)-cy(box))-Math.abs(cy(b)-cy(box)))[0];if(photo)used.add(photo);
+   make(L[t],L.filter((x,j)=>j!==t).join(' '),n,box,photo)});
+  s.querySelectorAll('.in.sc>div').forEach(row=>{const a=row.querySelector('b'),b=row.querySelector('span');if(!a||!b)return;const k='ev'+(++N),label='Event '+(made.length/4+1|0);row.dataset.ev=k;a.dataset.f=k+'a';b.dataset.f=k+'b';r.defaults[k+'a']=a.textContent;r.defaults[k+'b']=b.textContent;r.defaults['on_'+k]=true;
+   made.push({type:'text',path:k+'a',label:label+' time'},{type:'text',path:k+'b',label:label+' name'},{type:'toggle',path:'on_'+k,label:'Show '+label.toLowerCase()})});
+  g.fields.push(...made.filter(f=>!/^ev\d+x$/.test(f.path)))});
  return r}
 </script>
 </body>
