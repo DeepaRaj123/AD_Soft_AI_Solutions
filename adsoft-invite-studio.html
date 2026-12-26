@@ -1069,7 +1069,7 @@ draw();
 /* export in the admin panel's format: index.html, script.js, register.js, card.jpg */
 const base=draw;draw=p=>{base(p);if(p)D.els.forEach((e,i)=>{if(e.text&&(!e.shape||e.shape.startsWith('btn-'))&&!e.svg){const n=stage.querySelector(`.el[data-i="${i}"]>.in`);if(n)n.dataset.f='t'+i}})};
 const listen=function(){
- const url=(v,b)=>/^(templates\/)/.test(v)?new URL(v,b||location.href).href:v;
+ const url=v=>/^(https?:|data:|blob:)/.test(v)?v:v.replace(/^.*?templates\/[^\/]+\/(?=images\/)/,'');
  addEventListener('message',e=>{const m=e.data||{};
   if(m.type==='inv:open')document.querySelector('.cover:not(.go)')?.click();
   if(m.type==='inv:scrollTo')document.querySelector(m.selector)?.scrollIntoView({behavior:'smooth'});
@@ -1078,8 +1078,9 @@ const listen=function(){
   document.querySelectorAll('[data-f]').forEach(n=>{n._o??=n.textContent;const v=d[n.dataset.f];if(typeof v==='string')n.textContent=v});
   const pairs=[...document.querySelectorAll('#s0 [data-f]')].map(n=>[n._o.trim(),n.textContent.trim()]).filter(p=>/^\p{L}{3,30}$/u.test(p[0]));
   const w=document.createTreeWalker(document.body,4);let q;while(q=w.nextNode()){if(q.parentElement.closest('[data-f],[data-dt],script,style'))continue;q._o??=q.nodeValue;let s=q._o;pairs.forEach(([a,b])=>s=s.split(a).join(b));if(s!==q.nodeValue)q.nodeValue=s}
+  document.querySelectorAll('[data-img]').forEach(n=>{(n.classList.contains('card')?n:n.closest('.el')||n).style.display=d['on_'+n.dataset.img]===false?'none':''});
   document.querySelectorAll('[data-col]').forEach(n=>{const v=d[n.dataset.col];if(v)n.style.backgroundColor=v});
-  document.querySelectorAll('[data-img]').forEach(n=>{const v=d[n.dataset.img];if(typeof v==='string')n.style.backgroundImage=v?`url("${url(v,m.base)}")`:''});
+  document.querySelectorAll('[data-img]').forEach(n=>{const v=d[n.dataset.img];if(v)n.style.backgroundImage=`url("${url(v)}")`});
   document.querySelectorAll('[data-lk]').forEach(o=>{const v=d[o.dataset.lk];if(typeof v==='string')o.dataset.link=v});
   const num=(d.rsvpWhatsapp||'').replace(/\D/g,''),wa=num.length==10?'91'+num:num;
   if(wa){document.querySelectorAll('[data-link*="wa.me"]').forEach(o=>o.dataset.link=o.dataset.link.replace(/wa\.me\/\d*/,'wa.me/'+wa))}
@@ -1140,15 +1141,15 @@ function sectionize(st,bounds){
   s.querySelectorAll('.el').forEach(o=>{const n=o.querySelector(':scope>.in');if(!n)return;
    if(o.dataset.link){const p='l'+l++;o.dataset.lk=p;defaults[p]=o.dataset.link;fields.push({type:'text',path:p,label:(n.textContent.trim()||'Button')+' link'})}
    if(n.classList.contains('tm')){const p='d'+d++;n.dataset.date=p;const v=(n.dataset.t||'').slice(0,10);defaults[p]=v;fields.push({type:'date',path:p,label:'Event date'});return}
-   if(n.querySelector('.track')){const c=[...n.querySelectorAll('.card')];for(let j=0;j<4;j++){const p='m'+m++;c.forEach((x,k)=>{if(k%4==j)x.dataset.img=p});defaults[p]=(c[j]?.style.backgroundImage.match(/url\("?([^")]+)/)||[])[1]||'';fields.push({type:'image',path:p,label:'Moving photo '+(j+1)})}return}
+   if(n.querySelector('.track')){const c=[...n.querySelectorAll('.card')];for(let j=0;j<4;j++){const p='m'+m++;c.forEach((x,k)=>{if(k%4==j)x.dataset.img=p});defaults[p]='';fields.push({type:'image',path:p,label:'Moving photo '+(j+1)},{type:'toggle',path:'on_'+p,label:'Show '+'Moving photo '+(j+1)});defaults['on_'+p]=true}return}
    const rgb=n.style.backgroundColor.match(/^rgb\((\d+), (\d+), (\d+)\)$/);
    if(rgb&&!n.textContent.trim()&&!n.style.backgroundImage&&parseFloat(o.style.width)<=80&&parseFloat(n.style.borderRadius)>=20){const p='c'+(st._c=(st._c||0)+1);n.dataset.col=p;defaults[p]='#'+rgb.slice(1).map(v=>(+v).toString(16).padStart(2,'0')).join('');fields.push({type:'color',path:p,label:'Dress colour '+st._c});return}
    const url=(n.style.backgroundImage.match(/url\("?([^")]+)/)||[])[1],ph=n.classList.contains('ph');
-   if((url&&n.style.backgroundSize!='contain')||ph){const p='m'+m++;n.dataset.img=p;defaults[p]=url||'';if(ph)n.textContent='';fields.push({type:'image',path:p,label:'Photo '+m});return}
+   if((url&&n.style.backgroundSize!='contain')||ph){const p='m'+m++;n.dataset.img=p;defaults[p]='';if(ph)n.textContent='';fields.push({type:'image',path:p,label:'Photo '+m},{type:'toggle',path:'on_'+p,label:'Show '+'Photo '+m});defaults['on_'+p]=true;return}
    const text=n.textContent.trim();
    if(text&&!n.children.length&&!/^\p{Extended_Pictographic}+$/u.test(text)){const p='t'+t++;n.dataset.f=p;defaults[p]=n.textContent;fields.push({type:'textarea',path:p,label:text.replace(/\s+/g,' ').slice(0,30)});const z=parseFloat(n.style.fontSize)||0;if(z>big&&text.length<40&&!/^\d+$/.test(text)){big=z;head=text.replace(/\s+/g,' ')}}});
   const title=i==0?'Banner':(s.querySelector('.tm')&&big<30?'Save the Date':head||'Section '+(i+1));
-  schema.push(i?{title,target:'#s'+i,fields}:{title,fields})});
+  schema.push(i?{title:s.querySelector('.rs')&&!/rsvp|join us/i.test(title)?'Will you join us? (RSVP)':title,target:'#s'+i,fields}:{title,fields})});
  return{defaults,schema}}
 </script>
 <script>
@@ -1157,7 +1158,7 @@ function shareFields(doc,r){
  const drop=(f,i,g)=>{delete r.defaults[f.path];g.fields.splice(i,1)};
  r.schema.forEach(g=>{for(let i=0;i<g.fields.length;i++){const f=g.fields[i],v=String(r.defaults[f.path]||'');
   if(f.type==='date'){if(!seen.d)seen.d=v;drop(f,i--,g);continue}
-  if(f.type==='image'||!v.trim())continue;
+  if(['image','toggle','color'].includes(f.type)||!v.trim())continue;
   const attr=/^l\d/.test(f.path)?'data-lk':'data-f',els=[...doc.querySelectorAll(`[${attr}="${f.path}"]`)],m=attr==='data-f'&&v.match(re);
   if(m){date=date||new Date(`${m[1]} ${m[3]} ${m[5]} 12:00`).toISOString().slice(0,10);els.forEach(n=>{n.dataset.dt=n.textContent;n.removeAttribute('data-f')});drop(f,i--,g);continue}
   const key=attr+v.trim().toLowerCase();if(seen[key]){els.forEach(n=>n.setAttribute(attr,seen[key]));drop(f,i--,g)}else seen[key]=f.path}});
