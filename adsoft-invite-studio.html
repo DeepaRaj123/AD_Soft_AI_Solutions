@@ -1087,7 +1087,7 @@ const listen=function(){
   document.querySelectorAll('.rs').forEach(n=>n.dataset.to=wa||d.rsvpEmail||n.dataset.to||'');
   const v=d.date;if(v){const x=new Date(v+'T10:00');if(!isNaN(x)){const long=x.toLocaleString('en',{month:'long'});
    document.querySelectorAll('[data-dt]').forEach(n=>n.textContent=n.dataset.dt.replace(/(\d{1,2})(\s*\|?\s*)([A-Za-z]{3,9})(\s*\|?\s*)(\d{4})/,(m,a,s1,b,s2)=>x.getDate()+s1+long+s2+x.getFullYear()));
-   document.querySelectorAll('[data-date]').forEach(n=>{if(n.dataset.t){n.dataset.t=v+'T10:00';return}const b=n.querySelectorAll('b');(b.length==1?[x.getDate()+' '+long+' '+x.getFullYear()]:[x.getDate(),x.toLocaleString('en',{month:'short'}),x.getFullYear()]).forEach((t,i)=>{if(b[i])b[i].textContent=t})});
+   document.querySelectorAll('[data-date]').forEach(n=>{if(n.dataset.t){n.dataset.t=v+(n.dataset.t.slice(10)||'T10:00');return}const b=n.querySelectorAll('b');(b.length==1?[x.getDate()+' '+long+' '+x.getFullYear()]:[x.getDate(),x.toLocaleString('en',{month:'short'}),x.getFullYear()]).forEach((t,i)=>{if(b[i])b[i].textContent=t})});
    document.querySelectorAll('[data-link*="dates="]').forEach(o=>o.dataset.link=o.dataset.link.replace(/\d{8}(?=T)/g,v.replace(/-/g,'')))}}});
  let inv={};addEventListener('message',e=>{if(e.data?.type==='inv:data')inv=e.data.data||{}});
  const host=()=>{try{return parent.InvitationPlatform||window.InvitationPlatform}catch{return window.InvitationPlatform}};
@@ -1116,6 +1116,9 @@ const listen=function(){
     s._ev={pos,step:step>40?step:0,H:parseFloat(s.style.height),below:[...s.querySelectorAll(':scope>.el:not([data-ev])')].filter(n=>top(n)+(parseFloat(n.style.height)||40)/2>first+step/2).map(n=>[n,top(n)])}}
    const c=s._ev;let j=0;ids.forEach(k=>{const show=on(k);set(k).forEach((n,x)=>{n.style.display=show?'':'none';const p=show&&c.pos[j]?.[x];if(p){n.style.left=p[0];n.style.top=p[1]}});if(show)j++});
    const cut=(ids.length-j)*c.step;s.style.height=c.H-cut+'px';c.below.forEach(([n,t])=>n.style.top=t-cut+'px')})});
+ addEventListener('message',e=>{const m=e.data||{};if(m.type!=='inv:data')return;const d=m.data||{};
+  document.querySelectorAll('[data-rl]').forEach(f=>{const k=f.dataset.rl,v=d[k];if(v)f.placeholder=v;const hide=d[k.replace('rs_l','rs_on')]===false;f.style.display=hide?'none':'';if(f.previousElementSibling?.tagName==='SMALL'){f.previousElementSibling.style.display=f.style.display;if(v)f.previousElementSibling.textContent=v}});
+  document.querySelectorAll('.rs button').forEach(b=>{if(d.rs_btn)b.textContent=d.rs_btn;if(d.rs_bg)b.style.background=d.rs_bg;if(d.rs_fg)b.style.color=d.rs_fg})});
  if(/[?&]skip=1/.test(location.search))document.querySelector('.cover')?.click();
  {const st=document.getElementById('stage'),s=st&&st.querySelector(':scope>section');if(s){const H=parseFloat(s.style.height),els=[...s.children].map(n=>({n,t:parseFloat(n.style.top)||0,w:n.offsetWidth,h:n.offsetHeight}));
  const run=()=>{const z=Math.min(innerWidth/400,1.4),h=innerHeight/z,r=Math.max(1,h/H);st.style.zoom=z;s.style.height=H*r+'px';s.style.zoom=Math.min(1,h/H);s.style.width='400px';s.style.margin='0 auto';s.style.overflow='hidden';
@@ -1144,8 +1147,9 @@ pack=async function(html){
  html=html.replace(/data:image\/([\w+.-]+);base64,([A-Za-z0-9+\/=]+)/g,(m,type)=>{if(!seen.has(m)){const n=`images/img${seen.size+1}.${type.replace('jpeg','jpg').replace('+xml','')}`;seen.set(m,n);files.push([n,bytes(m)])}return seen.get(m)});
  let js='';html=html.replace(/<script>([\s\S]*)<\/script>/,(m,code)=>{js=`(()=>{\n${code.trim()}\n;(${listen})();\n})();`;return'<script src="script.js"><\/script>'});
  let at=0;const bounds=(D.hs||Array(Math.ceil(D.h/640)).fill(640)).map(h=>{const v=at;at+=h;return v});
- const doc=new DOMParser().parseFromString(html,'text/html'),{defaults,schema}=eventFields(doc,shareFields(doc,sectionize(doc.getElementById('stage'),bounds)));
+ const doc=new DOMParser().parseFromString(html,'text/html'),{defaults,schema}=rsvpFields(doc,eventFields(doc,shareFields(doc,sectionize(doc.getElementById('stage'),bounds))));
  const cv=doc.querySelector('.cover');if(cv){doc.body.prepend(cv);const st=doc.createElement('style');st.textContent='.cover:not(.go)~#stage{visibility:hidden}';doc.head.append(st)}
+ const bs=doc.createElement('script');bs.textContent="if(!/\\/$|\\.html$/.test(location.pathname))document.write('<base href=\"'+location.pathname+'/\">')";doc.head.prepend(bs);
  html='<!doctype html>'+doc.documentElement.outerHTML;
  const reg=`InvitationPlatform.register(${JSON.stringify({id,name,occasion:occ,categories:[occ],defaults,schema},null,1)});\n`;
  files.unshift(['index.html',enc.encode(html)],['script.js',enc.encode(js)],['register.js',enc.encode(reg)],['card.jpg',bytes(await card())]);
@@ -1187,7 +1191,7 @@ function shareFields(doc,r){
   const key=attr+v.trim().toLowerCase();if(seen[key]){els.forEach(n=>n.setAttribute(attr,seen[key]));drop(f,i--,g)}else seen[key]=f.path}});
  date=date||seen.d||'';
  if(date){r.defaults.date=date;r.schema[0].fields.unshift({type:'date',path:'date',label:'Event date (updates everywhere)'});
-  const x=new Date(date+'T10:00');doc.querySelectorAll('[data-date]').forEach(n=>{if(n.getAttribute('data-t'))n.setAttribute('data-t',date+'T10:00');else{const b=n.querySelectorAll('b');(b.length==1?[x.getDate()+' '+x.toLocaleString('en',{month:'long'})+' '+x.getFullYear()]:[x.getDate(),x.toLocaleString('en',{month:'short'}),x.getFullYear()]).forEach((t,i)=>{if(b[i])b[i].textContent=t})}})}
+  const x=new Date(date+'T10:00');doc.querySelectorAll('[data-date]').forEach(n=>{if(n.getAttribute('data-t'))n.setAttribute('data-t',date+(n.getAttribute('data-t').slice(10)||'T10:00'));else{const b=n.querySelectorAll('b');(b.length==1?[x.getDate()+' '+x.toLocaleString('en',{month:'long'})+' '+x.getFullYear()]:[x.getDate(),x.toLocaleString('en',{month:'short'}),x.getFullYear()]).forEach((t,i)=>{if(b[i])b[i].textContent=t})}})}
  return r}
 </script>
 <script>
@@ -1206,6 +1210,49 @@ function eventFields(doc,r){
    made.push({type:'text',path:k+'a',label:label+' time'},{type:'text',path:k+'b',label:label+' name'},{type:'toggle',path:'on_'+k,label:'Show '+label.toLowerCase()})});
   g.fields.push(...made.filter(f=>!/^ev\d+x$/.test(f.path)))});
  return r}
+</script>
+<script>
+{
+const gold='#ffd66b',white='#fff8e7';
+const burst=c=>`<g stroke="${c}" stroke-width="2.5" stroke-linecap="round">${Array.from({length:16},(_,i)=>{const a=i*Math.PI/8,r=i%2?32:46;return`<path d="M${50+12*Math.cos(a)} ${50+12*Math.sin(a)}L${50+r*Math.cos(a)} ${50+r*Math.sin(a)}"/><circle cx="${50+(r+2)*Math.cos(a)}" cy="${50+(r+2)*Math.sin(a)}" r="1.5"/>`}).join('')}</g>`;
+SVG.ny_gold=[100,burst('#ffd66b')];SVG.ny_pink=[100,burst('#ff6fa5')];SVG.ny_blue=[100,burst('#6fd3ff')];
+SVG.ny_cheers=[100,'<path d="M20 20l22-6 6 26q2 14-11 17t-17-10zM37 57l8 32M33 92l24-7M80 20l-22-6-6 26q-2 14 11 17t17-10zM63 57l-8 32M67 92l-24-7M50 4v8M38 6l4 7M62 6l-4 7"/>'];
+function newYear(){
+ const E=(y,o)=>mk({color:white,font:'Jost',enter:'rise',x:30,w:340,y,...o}),T=(y,text,size,o)=>E(y,{text,size,...o}),H=(y,t)=>T(y,t,36,{font:'Fraunces',color:gold,enter:'blurin'}),S=(y,svg,x,w,o)=>E(y,{svg,x,w,enter:'zoom',loop:'twinkle',speed:3,...o});
+ const hs=[640,420,640,480,700],els=[
+  S(30,'ny_gold',20,120),S(70,'ny_pink',280,100,{speed:4}),S(470,'ny_blue',40,90,{speed:5}),
+  T(170,'You are invited to our',19),T(215,'New Year',64,{font:'Great Vibes',tstyle:'gold',enter:'blurin'}),T(300,'2027',96,{font:'Bebas Neue',color:gold,ls:8,enter:'bounce'}),T(415,'Celebration',30,{font:'Fraunces'}),T(480,'31 December 2026',18),
+  S(520,'ny_cheers',160,80,{color:gold,loop:'swing'}),
+  H(690,'Save the Date'),E(780,{shape:'timer',cstyle:'cards',cdate:'2027-01-01T00:00',x:40,w:320,size:22,color:'#14231d',sc:'#c9a227'}),T(900,'Count down to midnight with us',16),
+  H(1100,'Celebrations')];
+ ['7:00 PM\nWelcome Drinks','8:30 PM\nDinner and DJ','11:59 PM\nMidnight Countdown'].forEach((t,i)=>{const y=1190+i*165;
+  els.push(T(y+25,t,17,{x:i%2?30:200,w:170,h:90,bw:1,bc:gold,rad:16}),E(y,{shape:'polaroid',x:i%2?240:40,w:120,h:140,rot:i%2?6:-6}))});
+ els.push(H(1740,'Venue'),E(1820,{shape:'arch',x:90,w:220,h:220}),T(2070,'Hall name\nStreet, city',20),E(2140,{shape:'btn-pill',text:'View location',x:100,w:200,h:46,size:15,color:'#14231d',link:'https://maps.google.com/?q=Chennai'}),
+  H(2230,'Will you join us?'),E(2320,{shape:'rsvp',text:'Name\nPhone\nNo. of guests\nMessage',x:40,w:320,size:14,sc:'#c9a227',to:''}),S(2730,'ny_gold',150,100),);
+ const h=hs.reduce((a,b)=>a+b);
+ D={...D,h,hs,c1:'#0b1030',c2:'#2a1458',css:'',bg:'',gtype:'linear',ang:170,els,sec:{},rain:'🎊',trans:'none',cover:'curtain',cc1:'#0b1030',cc2:gold,ct:gold,cfont:'Great Vibes',ctext:'Happy New Year\nTap to open',cbox:'',confetti:1};
+ cur=-1;done();$('wrap').scrollTop=0;
+}
+const b=document.createElement('button');b.textContent='🎆 New Year 2027';b.style.cssText='grid-column:1/-1;height:90px;border-radius:12px;background:linear-gradient(160deg,#0b1030,#4a2180);color:#ffd66b;font:22px Fraunces,serif';
+b.onclick=()=>{if(D.els.length&&!confirm('Replace the current design?'))return;newYear();fit()};$('thumbs').prepend(b);
+}
+</script>
+<script>
+function rsvpFields(doc,r){
+ const hex=v=>/^#[0-9a-f]{6}$/i.test(v.trim())?v.trim():'#'+((v.match(/\d+/g)||[201,162,39]).slice(0,3).map(x=>(+x).toString(16).padStart(2,'0')).join(''));
+ doc.querySelectorAll('#stage>section').forEach((s,i)=>{const n=s.querySelector('.rs'),g=r.schema[i];if(!n||!g)return;
+  const add=(type,path,label,v)=>{g.fields.push({type,path,label});r.defaults[path]=v};
+  n.querySelectorAll('input,textarea').forEach((f,k)=>{f.dataset.rl='rs_l'+k;add('text','rs_l'+k,'Field '+(k+1)+' label',f.placeholder||f.title);if(k)add('toggle','rs_on'+k,'Show field '+(k+1),true)});
+  const b=n.querySelector('button');add('text','rs_btn','Button text',b.textContent);add('color','rs_bg','Button colour',hex(b.style.background||n.style.getPropertyValue('--ac')));add('color','rs_fg','Button text colour',hex(b.style.color||'rgb(255,255,255)'))});
+ return r}
+{
+/* same options inside the studio editor */
+const box=document.createElement('div');$('props').append(box);
+const F=[['btn','Button text','text','Send RSVP'],['bbg','Button colour','color','#c9a227'],['bfg','Button text colour','color','#ffffff']].map(([key,label,type,def])=>{const l=document.createElement('label'),i=document.createElement('input');l.append(label,i);i.type=type;box.append(l);i.oninput=()=>{D.els[cur][key]=i.value;draw()};i.onchange=commit;return[key,i,def]});
+const s0=sync;sync=()=>{s0();const e=D.els[cur];box.hidden=e?.shape!='rsvp';if(!box.hidden)F.forEach(([key,i,def])=>i.value=e[key]||(key=='bbg'?e.sc:def))};
+const base=draw;draw=p=>{base(p);D.els.forEach((e,i)=>{if(e.shape!='rsvp')return;const b=stage.querySelector(`.el[data-i="${i}"] button`);if(!b)return;if(e.btn)b.textContent=e.btn;if(e.bbg)b.style.background=e.bbg;if(e.bfg)b.style.color=e.bfg})};
+draw();
+}
 </script>
 </body>
 </html>
