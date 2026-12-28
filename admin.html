@@ -160,6 +160,8 @@ body.dev .tbl th:nth-child(1),body.dev .tbl td:nth-child(1),body.dev .tbl th:nth
     <button class="nav" data-view="team"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2"/><circle cx="10" cy="7" r="4"/><path d="M21 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg><span>Team</span></button>
     <button class="nav" data-view="invitations"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4z"/><path d="M8 9h8M8 13h8M8 17h5"/></svg><span>Created Invitations</span></button>
     <button class="nav" data-view="templates"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/><rect x="13" y="13" width="8" height="8" rx="1.5"/></svg><span>Templates</span></button>
+    <button class="nav" data-view="eduzio"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="14" height="14" rx="3"/><path d="M16 10l6-3v10l-6-3z"/></svg><span>Eduzio Video</span></button>   
+    <button class="nav" data-view="zyntrio"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="14" height="14" rx="3"/><path d="M16 10l6-3v10l-6-3z"/></svg><span>Zyntrio Video</span></button> 
     <div class="grow"></div>
     <a class="btn sm" href="our-work" target="_blank" rel="noopener" style="justify-content:center;margin:0 6px 6px">View website ↗</a>
     <div class="who" id="who"></div>
@@ -300,8 +302,7 @@ function go(view) {
   if (state.isDev) view = 'templates';
   state.view = view;
   document.querySelectorAll('aside button.nav').forEach((b) => b.classList.toggle('on', b.dataset.view === view));
-  ({ dashboard: viewDashboard, projects: viewProjects, team: viewTeam, leads: viewLeads, invitations: viewInvitations, templates: viewTemplates })[view]();
-}
+({ dashboard: viewDashboard, projects: viewProjects, team: viewTeam, leads: viewLeads, invitations: viewInvitations, templates: viewTemplates, eduzio: viewEduzio, zyntrio : viewZyntrio })[view]();}
 const main = () => $('#view');
 const loading = (t) => { main().innerHTML = '<div class="loading"><span class="spin"></span> ' + esc(t || 'Loading…') + '</div>'; };
 const failBox = (e) => { main().innerHTML = '<div class="panel"><h3>Something went wrong</h3><p>' + esc(niceError(e)) + '</p><button class="btn" id="retry">Try again</button></div>'; $('#retry').onclick = () => go(state.view); };
@@ -795,7 +796,67 @@ async function showReplies(inv) {
   });
   m.form.style.maxWidth = '980px';
 }
+/* ============ EDUZIO / ZYNTRIO VIDEO ============ */
+const MAX_VIDEO_MB = 100;
+const videoRef = (key) => db.collection('siteContent').doc(key);
 
+function uploadVideo(file, onProgress) {
+  return new Promise((resolve, reject) => {
+    if (!CLD.cloudName || !CLD.uploadPreset) return reject(new Error('Cloudinary is not configured.'));
+    if (!/^video\/(mp4|webm)$/.test(file.type)) return reject(new Error('Choose an .mp4 or .webm video.'));
+    if (file.size > MAX_VIDEO_MB * 1048576) return reject(new Error('Video is larger than ' + MAX_VIDEO_MB + ' MB.'));
+    const fd = new FormData();
+    fd.append('file', file);
+    fd.append('upload_preset', CLD.uploadPreset);
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', 'https://api.cloudinary.com/v1_1/' + CLD.cloudName + '/video/upload');
+    xhr.upload.onprogress = (e) => { if (e.lengthComputable) onProgress(e.loaded / e.total); };
+    xhr.onload = () => {
+      let j = {}; try { j = JSON.parse(xhr.responseText); } catch (e) { /* ignore */ }
+      if (xhr.status >= 200 && xhr.status < 300 && j.secure_url) return resolve(j.secure_url);
+      reject(new Error((j.error && j.error.message) || 'Upload failed (' + xhr.status + ')'));
+    };
+    xhr.onerror = () => reject(new Error('Network error while uploading.'));
+    xhr.send(fd);
+  });
+}
+
+const viewEduzio = () => viewVideo('eduzio', 'Eduzio');
+const viewZyntrio = () => viewVideo('zyntrio', 'Zyntrio');
+
+async function viewVideo(key, label) {
+  loading();
+  let url = '';
+  try { const s = await videoRef(key).get(); url = (s.exists && s.data().videoUrl) || ''; }
+  catch (e) { return failBox(e); }
+  if (state.view !== key) return;
+  main().innerHTML = '<h2>' + label + ' Video</h2><p class="sub">Demo video shown on the ' + label + ' page.</p>' +
+    '<div class="panel">' +
+    (url ? '<video src="' + esc(url) + '" controls preload="metadata" style="width:100%;max-width:640px;border-radius:12px;display:block;margin-bottom:14px"></video>'
+         : '<p>No video uploaded yet. The page is showing the default video.</p>') +
+    '<input type="file" id="edFile" accept="video/mp4,video/webm" hidden>' +
+    '<div class="bar"><button class="btn primary" id="edPick">⬆ Upload video</button>' +
+    (url ? '<button class="btn danger" id="edRemove">Remove</button>' : '') + '</div>' +
+    '<div class="bar-progress" id="edProg" hidden><i></i></div></div>';
+
+  const file = $('#edFile'), pick = $('#edPick'), prog = $('#edProg');
+  pick.onclick = () => file.click();
+  file.onchange = async () => {
+    const f = file.files[0]; if (!f) return;
+    pick.disabled = true; prog.hidden = false;
+    try {
+      const newUrl = await uploadVideo(f, (p) => { prog.firstElementChild.style.width = Math.round(p * 100) + '%'; });
+      await videoRef(key).set({ videoUrl: newUrl, updatedAt: TS() }, { merge: true });
+      toast('Video saved ✓');
+      if (state.view === key) viewVideo(key, label);
+    } catch (e) { toast(niceError(e), true); pick.disabled = false; prog.hidden = true; file.value = ''; }
+  };
+  const rm = $('#edRemove');
+  if (rm) rm.onclick = async () => {
+    if (!(await confirmBox('Remove video', 'The ' + label + ' page will go back to the default video.', 'Remove'))) return;
+    try { await videoRef(key).delete(); toast('Removed ✓'); viewVideo(key, label); } catch (e) { toast(niceError(e), true); }
+  };
+}
 /* ============ TEMPLATES (gallery settings) ============ */
 async function viewTemplates() {
   loading('Loading templates…');
@@ -899,6 +960,7 @@ function drawTemplates() {
   });
 }
 })();
+
 </script>
 </body>
 </html>
