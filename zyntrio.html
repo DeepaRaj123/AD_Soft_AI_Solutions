@@ -471,6 +471,26 @@ html.rv-on .rv.in{opacity:1;translate:0 0}
 html{scroll-behavior:auto}
 html.rv-on .rv{opacity:1;translate:none}
 .mk-reveal{opacity:1;transform:none;transition:none}}
+  .zy-hero .zy-icon{position:relative;width:96px;height:96px;margin:0 auto 6px;display:grid;place-items:center}
+        .zy-hero .zy-icon img{width:70px;height:auto;}
+.zx{position:relative;overflow:hidden;isolation:isolate;padding:0!important;background:#f8f2ff}
+.zx::before{content:"";position:absolute;inset:-30%;z-index:-2;background:radial-gradient(closest-side at 30% 35%,#e3b3ff,transparent),radial-gradient(closest-side at 72% 62%,#c9a6ff,transparent),radial-gradient(closest-side at 60% 28%,#ffd0f5,transparent);animation:zxMesh 12s ease-in-out infinite alternate}
+.zx-run{position:absolute;left:0;z-index:-1;white-space:nowrap;font:800 clamp(70px,11vw,160px)/1 Poppins,sans-serif;color:transparent;-webkit-text-stroke:1.5px rgba(124,33,204,.22);animation:zxRun 30s linear infinite}
+.zx-run.top{top:14px}
+.zx-run.bot{bottom:14px;animation-direction:reverse}
+.zx-grid{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:44px;align-items:center;width:min(1500px,92%);margin:0 auto;padding:130px 0}
+.zx-card{padding:56px 30px;border-radius:32px;background:rgba(255,255,255,.65);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);box-shadow:0 40px 80px -40px rgba(80,20,150,.55)}
+.zx-card img{display:block;width:100%;height:auto;animation:floaty 6s ease-in-out infinite}
+.zx-video{border-radius:24px;padding:8px;background:linear-gradient(135deg,#7c21cc,#bc3aee);box-shadow:0 40px 80px -36px rgba(80,20,150,.7)}
+.zx-video video{display:block;width:100%;height:auto;aspect-ratio:16/9;border-radius:17px;background:#230939}
+.zx .zx-video{padding:3px;border-radius:18px;transform-origin:center bottom;will-change:transform}
+.zx .zx-video video{border-radius:15px}
+@keyframes zxMesh{to{transform:rotate(25deg) scale(1.2)}}
+@keyframes zxRun{to{transform:translateX(-50%)}}
+@media(max-width:991px){
+  .zx-grid{grid-template-columns:minmax(0,1fr);padding:100px 0}
+  .zx-card{padding:36px 20px}
+}
 </style>
 </head>
 
@@ -592,6 +612,10 @@ html.rv-on .rv{opacity:1;translate:none}
         <section class="zy-hero">
             <i class="aur a1"></i><i class="aur a2"></i><i class="gl"></i>
             <div class="container">
+                <div class="zy-icon">
+    <img src="images/zyntrio/zyntrio-mark-white.png" alt="">
+</div>
+
                 <h1 id="zy-type"><span class="l1">Zyntrio.AI</span><span class="l2">Connect Insights with
                         Creativity</span></h1>
                 <p class="zy-lead">Zyntrio.AI helps businesses analyse competitors, discover content opportunities, plan
@@ -707,7 +731,21 @@ html.rv-on .rv{opacity:1;translate:none}
                 </div>
             </div>
         </section>
+<section class="zx">
+  <div class="zx-run top" aria-hidden="true">Insights ✦ Creativity ✦ Insights ✦ Creativity ✦ Insights ✦ Creativity ✦ Insights ✦ Creativity ✦ </div>
+  <div class="zx-run bot" aria-hidden="true">Insights ✦ Creativity ✦ Insights ✦ Creativity ✦ Insights ✦ Creativity ✦ Insights ✦ Creativity ✦ </div>
 
+  <div class="zx-grid">
+    <div class="zx-card">
+      <img src="images/zyntrio/zyntrio-logo.png" alt="Zyntrio.AI - Connect insights with creativity">
+    </div>
+    <div class="zx-video">
+      <video id="zxVideo" controls playsinline preload="metadata" disablepictureinpicture controlslist="noremoteplayback" aria-label="Zyntrio.AI demo video">
+        <source src="images/zyntrio/Zyntrio_Launch_Video.mp4" type="video/mp4">
+      </video>
+    </div>
+  </div>
+</section>
         <!-- WHAT IS -->
         <section class="bg-white" id="zy-what-is">
             <div class="container">
@@ -1116,6 +1154,7 @@ html.rv-on .rv{opacity:1;translate:none}
         function closeModal() { zm.classList.remove('on') }
         zm.addEventListener('click', function (e) { if (e.target === zm) closeModal() });
         document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeModal() });
+        
     </script>
     <script>
         (function () {
@@ -1172,6 +1211,7 @@ html.rv-on .rv{opacity:1;translate:none}
         })();
     </script>
     <script>
+        
         (function () {
             var RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
             /* logo banners - Zyntrio mark replaces the star separator */
@@ -1236,6 +1276,77 @@ html.rv-on .rv{opacity:1;translate:none}
     addEventListener('resize', kick); addEventListener('load', kick); addEventListener('pageshow', kick);
     kick();
 })();
+
+</script>
+<script>
+    var z=document.querySelector('.zx');
+/* screen-ku varum bodhellam animation marubadiyum odum */
+new IntersectionObserver(function(e){z.classList.toggle('go',e[0].isIntersecting)},{threshold:.35}).observe(z);
+if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+z.addEventListener('mousemove',function(e){var r=z.getBoundingClientRect();z.style.setProperty('--x',(e.clientX-r.left)/r.width-.5);z.style.setProperty('--y',(e.clientY-r.top)/r.height-.5)});
+z.addEventListener('mouseleave',function(){z.style.setProperty('--x',0);z.style.setProperty('--y',0)});
+</script>
+<script>
+document.querySelector('.zx').classList.add('go');
+</script>
+<script>
+(function () {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  var grid = document.querySelector('.zx-grid'),
+      box = document.querySelector('.zx-video');
+
+  function grow() {
+    var p = (innerHeight - grid.getBoundingClientRect().top) / (innerHeight * .85);
+    p = Math.max(0, Math.min(p, 1));
+    box.style.transform = 'perspective(1400px) rotateX(' + (1 - p) * 18 + 'deg) scale(' + (.8 + .2 * p) + ')';
+  }
+
+  addEventListener('scroll', grow, { passive: true });
+  addEventListener('resize', grow);
+  grow();
+})();
+</script>
+<script>
+    /* Admin panel-la upload panna video (siteContent/zyntrio) */
+    fetch('https://firestore.googleapis.com/v1/projects/ad-soft-technologies/databases/(default)/documents/siteContent/zyntrio')
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (d) {
+            var url = d && d.fields && d.fields.videoUrl && d.fields.videoUrl.stringValue;
+            if (url) document.getElementById('zxVideo').src = url;
+        })
+        .catch(function () { /* default video stays */ });
+</script>
+<script>
+    /* Video screen-la therinju 3 sec aana auto play */
+    (function () {
+        var v = document.getElementById('zxVideo');
+        if (!v || !('IntersectionObserver' in window)) return;
+
+        var timer = null, autoPause = false, userPaused = false;
+        v.muted = true; // browser muted video-va mattum dhaan auto play panna vidum
+
+        v.addEventListener('pause', function () {
+            if (autoPause) { autoPause = false; return; }
+            if (!v.ended) userPaused = true; // user-ae pause pannirukkaar
+        });
+        v.addEventListener('play', function () { userPaused = false; });
+
+        new IntersectionObserver(function (entries) {
+            var visible = entries[entries.length - 1].intersectionRatio >= 0.49;
+            clearTimeout(timer);
+            if (visible) {
+                if (v.paused && !userPaused && !v.ended) {
+                    timer = setTimeout(function () {
+                        var p = v.play();
+                        if (p) p.catch(function () { });
+                    }, 3000); // 3 sec
+                }
+            } else if (!v.paused) {
+                autoPause = true;
+                v.pause();
+            }
+        }, { threshold: [0, 0.5] }).observe(v);
+    })();
 </script>
 </body>
 
