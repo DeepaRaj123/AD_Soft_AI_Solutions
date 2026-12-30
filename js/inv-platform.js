@@ -31,7 +31,7 @@ window.InvStandard = (() => {
       const node = (f) => s.querySelector(`[data-f="${f.path}"],[data-img="${f.path}"]`);
       const photos = () => g.fields.filter((f) => f.type === 'image' && !/\.svg/i.test(bg(node(f), doc)));
       if (k === 0) {
-        const names = g.fields.filter((f) => /^(Groom|Bride) name$/.test(f.label) || f.type === 'textarea' && /^\p{L}{3,30}$/u.test(String(def.defaults[f.path] || '').trim()) && !/^scroll$/i.test(def.defaults[f.path].trim()));
+        const names = g.fields.filter((f) => f.type === 'textarea' && /^\p{L}{3,30}$/u.test(String(def.defaults[f.path] || '').trim()) && !/^scroll$/i.test(def.defaults[f.path].trim()));
         g.fields = g.fields.filter((f) => !/^[&+]$/.test(String(def.defaults[f.path] || '').trim()));
         let n = 0;
         g.fields.forEach((f) => {
@@ -79,7 +79,7 @@ window.InvStandard = (() => {
     });
     /* decorations (svg art) are part of the design, not user photos */
     groups.forEach((g) => { const art = g.fields.filter((f) => f.type === 'image' && /\.svg/i.test(bg(doc.querySelector(`[data-img="${f.path}"]`), doc))).map((f) => f.path); g.fields = g.fields.filter((f) => !art.includes(f.path) && !art.includes(String(f.path).replace(/^on_/, ''))); });
-    def.schema.splice(0, def.schema.length, ...groups.sort((a, b) => a.order - b.order));
+    def.schema = groups.sort((a, b) => a.order - b.order);
     def.__addr && state.showMap == null && (state.showMap = false);
     def.__keys = { names: def.__names, addr: def.__addr, link: def.__link };
     state._std = def.__keys;
