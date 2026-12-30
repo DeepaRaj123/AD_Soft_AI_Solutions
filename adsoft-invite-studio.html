@@ -1254,5 +1254,107 @@ const base=draw;draw=p=>{base(p);D.els.forEach((e,i)=>{if(e.shape!='rsvp')return
 draw();
 }
 </script>
+<script>
+/* EXPORT DEFAULTS: sections, one date, event show/hide, music. Paste just before </body> */
+{
+const TIME=/^\s*\d{1,2}([:.]\d{2})?\s*[ap]\.?m\.?\s*$/i,NUM=/^\s*(\d{1,2})\s*[|\/.\-]\s*(\d{1,2})\s*[|\/.\-]\s*(\d{4})\s*$/;
+const px=(n,p)=>parseFloat(n.style[p])||0;
+const tall=o=>{const l=document.querySelector(`#stage .el[data-i="${o.dataset.i}"]`);return l?.offsetHeight||px(o,'height')||40};
+ 
+/* 1. cut sections at headings, so no merged or empty sections */
+const cut0=sectionize;
+sectionize=function(st,bounds){
+ const els=[...st.querySelectorAll(':scope>.el')],bgs=[...st.querySelectorAll(':scope>.secbg')];
+ const full=o=>px(o,'width')>=400&&tall(o)>=600&&!o.textContent.trim();
+ const heads=els.filter(o=>{const n=o.querySelector(':scope>.in'),t=n?.textContent.trim();return t&&!n.children.length&&px(n,'fontSize')>=30&&t.length<40&&!TIME.test(t)&&!/^[\d\s|:.\/-]+$/.test(t)&&px(o,'top')>=600}).map(o=>px(o,'top')-40);
+ if(!heads.length&&!bgs.length)return cut0(st,bounds);
+ const cuts=[0];[...heads,...bgs.map(b=>px(b,'top'))].sort((a,b)=>a-b).forEach(y=>{if(y>=560&&y-cuts.at(-1)>=240)cuts.push(y)});
+ const info=els.map(o=>{const y=px(o,'top'),h=tall(o),m=y+Math.min(h,250)/2;let i=cuts.length-1;while(i&&m<cuts[i])i--;return{o,y,h,i,full:full(o)}});
+ const end=Math.max(640,...info.filter(x=>!x.full).map(x=>x.y+x.h+40));
+ info.forEach(x=>x.o.style.top=Math.max(x.y,cuts[x.i])+'px');
+ st.style.setProperty('--h',end+'px');
+ const r=cut0(st,cuts);
+ const secs=st.querySelectorAll(':scope>section');
+ info.forEach(x=>{x.o.style.top=(x.full?0:x.y-cuts[x.i])+'px';if(x.full)x.o.style.height=px(secs[x.i],'height')+'px'});
+ secs.forEach(s=>s.querySelectorAll(':scope>.secbg').forEach(b=>b.style.height=s.style.height));
+ return r};
+ 
+/* 2. numeric date like 12 | 02 | 2027 follows the one Event date */
+const date0=shareFields;
+shareFields=function(doc,r){let first='';
+ r.schema.forEach(g=>g.fields=g.fields.filter(f=>{const m=String(r.defaults[f.path]||'').match(NUM);if(!m||f.type!=='textarea')return true;
+  first=first||`${m[3]}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`;
+  doc.querySelectorAll(`[data-f="${f.path}"]`).forEach(n=>{n.removeAttribute('data-f');n.setAttribute('data-bd','')});delete r.defaults[f.path];return false}));
+ r=date0(doc,r);
+ if(first&&!r.defaults.date){r.defaults.date=first;r.schema[0].fields.unshift({type:'date',path:'date',label:'Event date (updates everywhere)'})}
+ return r};
+ 
+/* 3. each event: show/hide, time, name, photo */
+const ev0=eventFields;
+eventFields=function(doc,r){
+ r=ev0(doc,r);let N=0;
+ doc.querySelectorAll('#stage>section').forEach((s,i)=>{const g=r.schema[i];if(!g||s.querySelector('[data-ev]'))return;
+  const els=[...s.querySelectorAll(':scope>.el')],txt=o=>o.querySelector(':scope>[data-f]'),img=o=>o.querySelector(':scope>[data-img]');
+  const cx=o=>px(o,'left')+px(o,'width')/2,cy=o=>px(o,'top')+tall(o)/2;
+  const times=els.filter(o=>txt(o)&&TIME.test(txt(o).textContent)).sort((a,b)=>px(a,'top')-px(b,'top'));if(!times.length)return;
+  const used=new Set(times),near=(list,y)=>{const o=list.filter(o=>!used.has(o)&&Math.abs(cy(o)-y)<90).sort((a,b)=>Math.abs(cy(a)-y)-Math.abs(cy(b)-y))[0];if(o)used.add(o);return o};
+  const rows=times.map(t=>{const y=px(t,'top');
+   const name=els.filter(o=>!used.has(o)&&txt(o)&&px(o,'top')>y&&px(o,'top')-y<90&&Math.abs(cx(o)-cx(t))<90).sort((a,b)=>px(a,'top')-px(b,'top'))[0];if(name)used.add(name);
+   return{t,name}});
+  const deco=els.filter(o=>!used.has(o)&&!txt(o)&&!img(o)&&Math.abs(cx(o)-200)<30&&px(o,'top')>px(times[0],'top')-80);
+  const lines=deco.filter(o=>tall(o)>=80),dots=deco.filter(o=>tall(o)<80);
+  rows.forEach(x=>{x.dot=near(dots,px(x.t,'top')+30);x.photo=near(els.filter(o=>img(o)&&px(o,'width')<260),px(x.t,'top')+30)});
+  lines.forEach(o=>o.remove());
+  const made=[],blank=()=>{const d=doc.createElement('div');d.className='el';return d};
+  rows.forEach((x,j)=>{const k='evt'+(++N),label='Event '+(j+1),parts=[x.t,x.name||blank(),x.dot||blank()];
+   const take=(o,key,suffix)=>{const n=txt(o),old=n.dataset.f;n.dataset.f=key;r.defaults[key]=r.defaults[old];delete r.defaults[old];g.fields=g.fields.filter(f=>f.path!==old);made.push({type:'text',path:key,label:label+' '+suffix})};
+   made.push({type:'toggle',path:'on_'+k,label:'Show '+label});r.defaults['on_'+k]=true;
+   take(x.t,k+'_time','time');if(x.name)take(x.name,k+'_name','name');
+   if(x.photo){const p=img(x.photo).dataset.img,f=g.fields.find(f=>f.path===p);g.fields=g.fields.filter(f=>f.path!==p&&f.path!=='on_'+p);delete r.defaults['on_'+p];if(f)made.push({...f,label:label+' photo'})}
+   parts.push(x.photo||blank());
+   if(lines.length){const line=blank(),next=rows[j+1];line.style.cssText=`left:199.5px;top:${px(x.t,'top')-10}px;width:1px;height:${next?px(next.t,'top')-px(x.t,'top'):90}px;background:#b8860b88`;s.prepend(line);parts.push(line)}
+   parts.forEach(n=>{n.dataset.ev=k;s.append(n)})});
+  g.fields.push(...made)});
+ return r};
+ 
+/* 4. music icon by default, plus runtime fixes, applied to the ZIP files */
+const tune=()=>{const R=22050,N=[523,659,784,880,784,659,587,659],len=R*.6*N.length|0,a=new Float32Array(len);
+ N.forEach((f,i)=>{for(let k=0;k<R*1.4;k++){const t=k/R;a[(i*R*.6+k|0)%len]+=.22*Math.min(1,t/.02)*Math.exp(-3*t)*Math.sin(6.2832*f*t)}});
+ const u=new Uint8Array(44+len*2),v=new DataView(u.buffer),s=(o,x)=>[...x].forEach((c,i)=>u[o+i]=c.charCodeAt(0));
+ s(0,'RIFF');v.setUint32(4,36+len*2,true);s(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,R,true);v.setUint32(28,R*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);s(36,'data');v.setUint32(40,len*2,true);
+ a.forEach((x,i)=>v.setInt16(44+i*2,Math.max(-1,Math.min(1,x))*32767,true));return u};
+ 
+const runtime=function(FILE){
+ const a=document.getElementById('bgm'),b=document.getElementById('mbtn');
+ const first=e=>{if(b.contains(e.target))return;a.play().catch(()=>{});document.removeEventListener('click',first,true)};
+ document.addEventListener('click',first,true);
+ b.onclick=()=>{document.removeEventListener('click',first,true);a.paused?a.play().catch(()=>{}):a.pause()};
+ a.onplay=()=>b.classList.add('on');a.onpause=()=>b.classList.remove('on');
+ addEventListener('message',e=>{const m=e.data||{};if(m.type!=='inv:data')return;const d=m.data||{};
+  const src=d.music||FILE;if(a.getAttribute('src')!==src){const was=!a.paused;a.src=src;if(was)a.play().catch(()=>{})}
+  b.style.display=d.on_music===false?'none':'';if(d.on_music===false)a.pause();
+  const x=new Date(d.date+'T10:00');if(!isNaN(x)){const p=n=>String(n).padStart(2,'0');document.querySelectorAll('[data-bd]').forEach(n=>n.textContent=p(x.getDate())+' | '+p(x.getMonth()+1)+' | '+x.getFullYear())}});
+};
+ 
+const zip0=makeZip;
+makeZip=function(files){
+ const get=n=>files.find(f=>f[0]===n);if(!get('register.js'))return zip0(files);
+ const read=n=>new TextDecoder().decode(get(n)[1]),write=(n,t)=>get(n)[1]=new TextEncoder().encode(t);
+ let name='music.wav',data;
+ const m=(D.music||'').match(/^data:audio\/([\w.+-]+);base64,(.+)$/);
+ if(m){name='music.'+({mpeg:'mp3','x-m4a':'m4a',mp4:'m4a','x-wav':'wav'}[m[1]]||m[1]);data=Uint8Array.from(atob(m[2]),c=>c.charCodeAt(0))}else data=tune();
+ const ui=`<audio id="bgm" src="${name}" loop preload="auto"></audio><button id="mbtn" type="button" aria-label="Play or pause music">♫</button><style>#mbtn{position:fixed;right:14px;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:120;width:46px;height:46px;border-radius:50%;border:2px solid #fff;background:#8a6414;color:#fff;font-size:22px;cursor:pointer;box-shadow:0 6px 16px #0005;opacity:.7}#mbtn.on{opacity:1;animation:spin 4s linear infinite}</style>`;
+ write('index.html',read('index.html').replace(/<audio[^>]*><\/audio>/g,'').replace('<script src="script.js">',()=>ui+'<script src="script.js">'));
+ write('script.js',read('script.js').replace('s.style.zoom=Math.min(1,h/H);',"s.style.zoom='';")+`\n;(${runtime})(${JSON.stringify(name)});`);
+ const reg=read('register.js'),o=JSON.parse(reg.slice(reg.indexOf('(')+1,reg.lastIndexOf(')')));
+ Object.assign(o.defaults,{music:'',on_music:true});
+ o.schema[0].fields.push({type:'text',path:'music',label:'Music file link (mp3)'},{type:'toggle',path:'on_music',label:'Show music icon'});
+ write('register.js',`InvitationPlatform.register(${JSON.stringify(o,null,1)});\n`);
+ files.push([name,data]);
+ return zip0(files)};
+}
+</script>
+ 
+
 </body>
 </html>
