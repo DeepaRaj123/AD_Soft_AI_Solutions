@@ -1,3 +1,188 @@
+/* InvStandard: common section structure for every wedding invitation */
+window.InvStandard = (() => {
+  const TIME = /^\d{1,2}([:.]\d{2})?\s*[ap]\.?m\.?$/i, copy = (o) => JSON.parse(JSON.stringify(o));
+  const ORDER = [['Banner', null], ['Save the Date', /save|date/i], ['Events', /event|schedule|the day|celebrat/i], ['Couples', /couple|bride|groom/i], ['Memories', /memor|gallery|moment/i], ['Venue', /venue|location/i], ['Dress Code', /dress/i], ['RSVP', /rsvp|join/i]];
+  const RSVP = [['name', 'Name', 'text'], ['email', 'Email', 'email'], ['phone', 'Phone number', 'tel'], ['guests', 'No. of guests', 'number'], ['arrive', 'Arrival date', 'date'], ['msg', 'Message', 'textarea']];
+  const bg = (n, doc) => { const u = (n && n.style.backgroundImage.match(/url\("?([^")]+)/) || [])[1]; return u ? new URL(u, doc.baseURI).href : ''; };
+  const top = (n) => parseFloat(n.style.top) || 0;
+  const sec = (doc, g) => (g.target ? doc.querySelector(g.target) : doc.querySelector('#s0'));
+  const kind = (g, i) => (i === 0 ? 0 : ORDER.findIndex(([, re], k) => k && re.test(g.title)));
+
+  /* event rows already designed in the template */
+  function rows(s) {
+    const els = [...s.querySelectorAll(':scope>.el')], text = (o) => o.textContent.trim();
+    return els.filter((o) => TIME.test(text(o))).sort((a, b) => top(a) - top(b)).map((time) => {
+      const y = top(time), near = (list) => list.sort((a, b) => Math.abs(top(a) - y) - Math.abs(top(b) - y))[0];
+      const name = near(els.filter((o) => o !== time && text(o) && !TIME.test(text(o)) && top(o) > y && top(o) - y < 90));
+      const photo = near(els.filter((o) => o.querySelector(':scope>[data-img]') && parseFloat(o.style.width) < 260 && Math.abs(top(o) - y) < 90));
+      const dot = near(els.filter((o) => !text(o) && !o.querySelector('[data-img]') && parseFloat(o.style.height) > 45 && parseFloat(o.style.height) < 70 && Math.abs(top(o) - y) < 60));
+      return { y, time, name, photo, dot };
+    });
+  }
+
+  function build(def, doc, state) {
+    def.__orig = def.__orig || copy(def.schema);
+    const groups = copy(def.__orig);
+    groups.forEach((g, i) => {
+      const k = g.common ? -1 : kind(g, i), s = k < 0 ? null : sec(doc, g);
+      g.order = k < 0 ? (g.common ? 99 : 50) : k;
+      if (!s) return;
+      g.title = ORDER[k][0];
+      const node = (f) => s.querySelector(`[data-f="${f.path}"],[data-img="${f.path}"]`);
+      const photos = () => g.fields.filter((f) => f.type === 'image' && !/\.svg/i.test(bg(node(f), doc)));
+      if (k === 0) {
+        const names = g.fields.filter((f) => /^(Groom|Bride) name$/.test(f.label) || f.type === 'textarea' && /^\p{L}{3,30}$/u.test(String(def.defaults[f.path] || '').trim()) && !/^scroll$/i.test(def.defaults[f.path].trim()));
+        g.fields = g.fields.filter((f) => !/^[&+]$/.test(String(def.defaults[f.path] || '').trim()));
+        let n = 0;
+        g.fields.forEach((f) => {
+          const at = names.findIndex((x) => x.path === f.path);
+          if (at === 0 || at === 1) { const who = at ? 'bride' : 'groom'; Object.assign(f, { type: 'text', label: at ? 'Bride name' : 'Groom name', placeholder: `Enter ${who} name` }); def.__names = def.__names || {}; def.__names[who] = f.path; }
+          else if (f.type === 'date') f.label = 'Choose wedding date';
+          else if (/scroll/i.test(def.defaults[f.path] || '')) f.label = 'Scroll hint';
+          else if (f.type === 'textarea') f.label = n++ ? `Banner text ${n}` : 'Invitation message';
+        });
+        const order = (f) => (f.label === 'Groom name' ? 0 : f.label === 'Bride name' ? 1 : f.type === 'date' ? 2 : 3);
+        g.fields.sort((a, b) => order(a) - order(b));
+        return;
+      }
+      let t = 0;
+      g.fields.forEach((f) => { if (f.type === 'textarea') f.label = t++ ? `Text ${t}` : 'Heading'; });
+      if (k === 2) {
+        const r = rows(s);
+        if (!r.length) return;
+        if (!state.events) state.events = r.map((x) => ({ name: x.name ? x.name.textContent.trim() : '', time: x.time.textContent.trim(), image: x.photo ? bg(x.photo.firstElementChild, doc) : '' }));
+        g.fields = [g.fields.find((f) => f.label === 'Heading'), { type: 'list', path: 'events', label: 'Events', itemName: 'event', itemTitle: 'name', item: { name: '', time: '', image: '' }, max: 12, fields: [{ key: 'name', label: 'Event name' }, { key: 'time', label: 'Event time' }, { key: 'image', label: 'Event image', type: 'image' }] }].filter(Boolean);
+      } else if (k === 3) {
+        const p = photos().slice(0, 2);
+        p.forEach((f, j) => { f.label = j ? 'Upload bride image' : 'Upload groom image'; });
+        g.fields = g.fields.filter((f) => f.type === 'textarea').concat(p);
+      } else if (k === 4) {
+        const cards = [...s.querySelectorAll('.track .card')];
+        if (!cards.length) return;
+        if (!state.memories) state.memories = [...new Set(cards.map((c) => bg(c, doc)).filter(Boolean))].map((src) => ({ src, alt: '' }));
+        g.fields = g.fields.filter((f) => f.type === 'textarea').concat({ type: 'gallery', path: 'memories', label: 'Memory photos', max: 20 });
+      } else if (k === 5) {
+        const link = g.fields.find((f) => /link/i.test(f.label)), img = photos()[0], texts = g.fields.filter((f) => f.type === 'textarea');
+        const addr = texts[1];
+        if (addr) { addr.label = 'Venue address'; def.__addr = addr.path; }
+        if (link) { link.label = 'Location URL (Google Maps)'; def.__link = link.path; }
+        if (img) img.label = 'Location image';
+        const btn = texts[2]; if (btn) btn.label = 'Button text';
+        g.fields = texts.concat(link || [], img || [], { type: 'toggle', path: 'showMap', label: 'Show map in invitation' });
+      } else if (k === 6) g.fields.forEach((f, j) => { if (/colou?r/i.test(f.type)) f.label = `Dress colour ${j}`; });
+      else if (k === 7 && s.querySelector('.rs')) {
+        state.rsvp = state.rsvp || {};
+        RSVP.forEach(([key]) => { if (state.rsvp[key] == null) state.rsvp[key] = key === 'name' || [...s.querySelectorAll('.rs [title]')].some((n) => ({ phone: /phone/i, guests: /guest/i, msg: /message/i, email: /mail/i, arrive: /arriv/i }[key] || /$^/).test(n.title)); });
+        if (state.rsvp.reply == null) state.rsvp.reply = false;
+        g.fields = g.fields.filter((f) => !/^rs_/.test(f.path)).concat(RSVP.map(([key, label]) => ({ type: 'toggle', path: 'rsvp.' + key, label: `Enable ${label}` })), { type: 'toggle', path: 'rsvp.reply', label: 'Enable Accept / Decline buttons' });
+      }
+    });
+    /* decorations (svg art) are part of the design, not user photos */
+    groups.forEach((g) => { const art = g.fields.filter((f) => f.type === 'image' && /\.svg/i.test(bg(doc.querySelector(`[data-img="${f.path}"]`), doc))).map((f) => f.path); g.fields = g.fields.filter((f) => !art.includes(f.path) && !art.includes(String(f.path).replace(/^on_/, ''))); });
+    def.schema.splice(0, def.schema.length, ...groups.sort((a, b) => a.order - b.order));
+    def.__addr && state.showMap == null && (state.showMap = false);
+    def.__keys = { names: def.__names, addr: def.__addr, link: def.__link };
+    state._std = def.__keys;
+  }
+
+  /* re-render only when that part of the data changed */
+  const changed = (n, v) => { const j = JSON.stringify(v); if (n.__j === j) return false; n.__j = j; return true; };
+  const grow = (s, h) => { s.__h = s.__h || parseFloat(s.style.height); s.style.height = s.__h + h + 'px'; };
+
+  function events(doc, list) {
+    const s = doc.__ev || [...doc.querySelectorAll('#stage>section')].find((x) => rows(x).length);
+    if (!s || !changed(s, list)) return;
+    doc.__ev = s;
+    if (!s.__rows) {
+      const r = rows(s), first = r[0].y, step = r.length > 1 ? r[1].y - first : 150;
+      const lines = [...s.querySelectorAll(':scope>.el')].filter((o) => !o.textContent.trim() && !o.querySelector('[data-img],svg') && parseFloat(o.style.height) >= 80);
+      lines.forEach((o) => o.remove());
+      const keep = r.map((x) => { const p = {}; ['time', 'name', 'photo', 'dot'].forEach((key) => { if (x[key]) { p[key] = x[key].cloneNode(true); x[key].remove(); p[key].querySelectorAll('*').forEach((n) => ['data-f', 'data-img'].forEach((a) => n.removeAttribute(a))); p[key].removeAttribute('data-ev'); p[key].__dy = top(x[key]) - x.y; } }); return p; });
+      s.__rows = { keep, first, step, height: parseFloat(s.style.height), count: r.length, line: lines.length > 0 };
+    }
+    const { keep, first, step, height, count, line } = s.__rows;
+    s.querySelectorAll('[data-std]').forEach((n) => n.remove());
+    const put = (n, y) => { n.style.top = y + 'px'; n.style.display = ''; n.dataset.std = 1; const inner = n.firstElementChild; if (inner) inner.style.animationPlayState = 'running'; s.append(n); return n; };
+    list.forEach((ev, i) => {
+      const p = keep[i % keep.length], y = first + i * step;
+      ['dot', 'time', 'name', 'photo'].forEach((key) => {
+        if (!p[key] || (key === 'photo' && !ev.image)) return;
+        const n = put(p[key].cloneNode(true), y + p[key].__dy), inner = n.firstElementChild;
+        if (key === 'time' || key === 'name') inner.textContent = ev[key] || '';
+        if (key === 'photo') inner.style.backgroundImage = `url("${ev.image}")`;
+      });
+    });
+    if (line && list.length) { const n = doc.createElement('div'); n.className = 'el'; n.style.cssText = `left:199.5px;width:1px;height:${(list.length - 1) * step + 90}px;background:#b8860b88`; put(n, first - 10); s.prepend(n); }
+    s.style.height = Math.max(150, height + (list.length - count) * step) + 'px';
+  }
+
+  function memories(doc, list) {
+    const track = doc.querySelector('.track');
+    if (!track || !changed(track, list)) return;
+    const card = () => { const c = doc.createElement('div'); c.className = 'card'; return c; };
+    let all = list.filter((g) => g.src);
+    while (all.length && all.length < 4) all = all.concat(all);
+    track.replaceChildren(...all.concat(all).map((g) => { const c = card(); c.style.backgroundImage = `url("${g.src}")`; return c; }));
+    track.style.animationDuration = Math.max(14, all.length * 3.5) + 's';
+  }
+
+  function map(doc, d) {
+    const k = d._std || {}, s = [...doc.querySelectorAll('#stage>section')].find((x) => x.querySelector(`[data-lk="${k.link}"],[data-f="${k.addr}"]`));
+    if (!s) return;
+    const url = String(d[k.link] || (s.querySelector('[data-link]') || { dataset: {} }).dataset.link || '');
+    const addr = d[k.addr] || (s.querySelector(`[data-f="${k.addr}"]`) || {}).textContent || '';
+    const at = url.match(/!3d(-?[\d.]+)!4d(-?[\d.]+)/) || url.match(/@(-?[\d.]+),(-?[\d.]+)/);
+    const place = url.match(/\/place\/([^/@?]+)/) || url.match(/[?&](?:q|query)=([^&]+)/);
+    const q = at ? `${at[1]},${at[2]}` : place ? decodeURIComponent(place[1].replace(/\+/g, ' ')) : addr.replace(/\s+/g, ' ').trim();
+    const on = !!d.showMap && !!q;
+    if (!changed(s, [on, q])) return;
+    const old = s.querySelector('[data-map]'); if (old) old.remove();
+    grow(s, on ? 260 : 0);
+    if (!on) return;
+    const f = doc.createElement('iframe');
+    f.dataset.map = 1; f.title = 'Venue map'; f.loading = 'lazy';
+    f.src = `https://www.google.com/maps?q=${encodeURIComponent(q)}&output=embed`;
+    f.style.cssText = `position:absolute;left:30px;top:${s.__h}px;width:340px;height:230px;border:3px solid #c9a227;border-radius:18px;background:#eee`;
+    s.append(f);
+  }
+
+  function rsvp(doc, on) {
+    const form = doc.querySelector('.rs');
+    if (!form || !changed(form, on)) return;
+    const s = form.closest('section'), btn = form.querySelector('button');
+    form.__css = form.__css || (btn ? btn.style.cssText : '');
+    form.__label = form.__label || (btn ? btn.textContent : 'Send RSVP');
+    form.__n = form.__n || form.querySelectorAll('input,textarea').length;
+    form.replaceChildren();
+    const add = (tag, props) => { const n = Object.assign(doc.createElement(tag), props); form.append(n); return n; };
+    const fields = RSVP.filter(([key]) => on[key]);
+    fields.forEach(([, label, type]) => {
+      if (type === 'date') add('small', { textContent: label });
+      add(type === 'textarea' ? 'textarea' : 'input', type === 'textarea' ? { title: label, placeholder: label } : { type, title: label, placeholder: label });
+    });
+    const reply = add('input', { type: 'hidden', title: 'Arrival reply' });
+    (on.reply ? ['Accept', 'Decline'] : [form.__label]).forEach((text) => {
+      const b = add('button', { type: 'button', textContent: text });
+      b.style.cssText = form.__css;
+      b.__reply = on.reply ? text : '';
+    });
+    const w = doc.defaultView;
+    if (!w.__reply) { w.__reply = true; w.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('.rs button'); if (b) { const h = b.parentNode.querySelector('[type=hidden]'); if (h) h.value = b.__reply || ''; } }, true); }
+    grow(s, Math.max(0, (fields.length - form.__n) * 50 + (on.reply ? 50 : 0)));
+  }
+
+  function apply(doc, d) {
+    if (!doc.querySelector('#stage')) return;
+    const names = d._std && d._std.names;
+    if (names) Object.keys(names).forEach((who) => { if (d[names[who]]) d[who] = d[names[who]]; });
+    if (Array.isArray(d.events)) events(doc, d.events);
+    if (Array.isArray(d.memories)) memories(doc, d.memories);
+    if (d._std && 'showMap' in d) map(doc, d);
+    if (d.rsvp) rsvp(doc, d.rsvp);
+  }
+  return { build, apply };
+})();
+
 /* =========================================================
    INVITATION PLATFORM  (inv-platform.js)
    - Template registry (plug-in system)
@@ -152,6 +337,7 @@
         if (!st) { st = doc.createElement('style'); st.id = 'inv-skip-style'; doc.head.append(st); }
         if (st.textContent !== css) st.textContent = css;
         hideEmptyWraps(doc, off);
+        if (window.InvStandard) window.InvStandard.apply(doc, d);
         tagColours(doc, d._style);
         watchColours(doc);
       };
@@ -172,7 +358,14 @@
   const waLink = (number, text) => { const d = waDigits(number); return d.length >= 11 ? `https://wa.me/${d}?text=${encodeURIComponent(text || '')}` : ''; };
   const EMAIL_OK = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
   /* After an RSVP is saved: e-mail the host (EmailJS). WhatsApp needs the guest to tap Send, so templates show a button using waLink. */
+  /* the guest's Accept / Decline tap is the attendance, exactly as chosen */
+  function guestReply(p) {
+    const re = /(?:\s*\|\s*)?Arrival reply: (Accept|Decline)\s*$/;
+    const m = p && String(p.message || '').match(re);
+    if (m) { p.attendance = m[1]; p.message = p.message.replace(re, ''); }
+  }
   async function notifyHost(data, p, id) {
+    guestReply(p);
     const to = String((data && data.rsvpEmail) || '').trim();
     const E = CFG.emailjs || {};
     if (!EMAIL_OK.test(to)) { console.warn('[RSVP e-mail] skipped: the invitation owner has no valid email.'); return false; }
@@ -194,6 +387,7 @@
   function openRsvpWhatsApp(data, p) {
     try {
       p = p || {};
+      guestReply(p);
       const declined = /declin|regret|sorry|can.?t|cannot|unable|not attending|^no\b/i.test(p.attendance || '');
       const names = data && data.groom && data.bride ? `${data.groom} & ${data.bride}`
   : (data && (data.celebrant || data.title)) || 'your celebration';
@@ -449,6 +643,7 @@ lines.push('', 'Warm regards,', p.name || 'Guest');
   }
   const clip = (v, n) => String(v == null ? '' : v).slice(0, n);
   async function saveRsvp(id, p) {
+    guestReply(p);
     await ensureFirebase();
     const doc = {
       name: clip(p.name, 120), email: clip(p.email, 160), phone: clip(p.phone, 40),
@@ -717,7 +912,7 @@ lines.push('', 'Warm regards,', p.name || 'Guest');
     const onMsg = (e) => {
       if (e.source !== frame.contentWindow) return;
       const m = e.data || {};
-      if (m.type === 'inv:ready') { preparePreviewFrame(frame); sendData(); }
+      if (m.type === 'inv:ready') { preparePreviewFrame(frame); try { window.InvStandard.build(def, frame.contentDocument, state); renderForm(true); } catch (err) { console.warn(err); } sendData(); }
       if (m.type === 'inv:rsvp') post({ type: 'inv:rsvp:result', id: m.id, ok: true });
     };
     window.addEventListener('message', onMsg);
