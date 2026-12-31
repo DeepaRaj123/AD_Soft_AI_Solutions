@@ -1069,5 +1069,71 @@ makeZip=function(files){
  return zip0(files)};
 }
 </script>
+<script>
+/* PREMIUM PACK: auto animation, open-card, scratch and RSVP designs */
+{
+const OPEN={book:'Book',fold:'Top fold',swing:'Palace doors',zoomout:'Zoom reveal',diagonal:'Diagonal split',ripple:'Circle reveal'};
+const SCR=[['Rose gold','#b76e79,#f7d4cf,#a45f6a','r40'],['Emerald','#0b4d3a,#43b08a,#0b4d3a','circle'],['Royal blue','#141e5a,#5b7cfa,#141e5a','arch'],['Silver','#8e9196,#f4f5f7,#8e9196','r40'],['Heart foil','#9c1c4a,#ff8fb1,#9c1c4a','heart'],['Black gold','#111111,#c9a227,#111111','ticket']];
+const RS=['Frosted glass','Black and gold','Floral blush','Minimal line','Soft pill','Royal maroon'];
+const ANIM={'px-reveal':'Luxury reveal','px-glow':'Glow in','px-elastic':'Elastic','px-unfold':'Unfold'};
+$('anim').textContent+=`
+@keyframes px-reveal{from{opacity:0;clip-path:inset(0 0 100% 0);translate:0 30px}to{clip-path:inset(-20% -20% -20% -20%)}}
+@keyframes px-glow{from{opacity:0;filter:blur(8px) brightness(2.2);scale:1.08}}
+@keyframes px-elastic{0%{opacity:0;scale:.4}55%{opacity:1;scale:1.1}75%{scale:.96}100%{scale:1}}
+@keyframes px-unfold{from{opacity:0;transform:perspective(700px) rotateX(-85deg)}}
+.book i,.fold i,.zoomout i,.ripple i{inset:0}.book i+i,.fold i+i,.zoomout i+i,.ripple i+i{display:none}
+.swing i{top:0;bottom:0;width:50%}.swing i:first-child{left:0}.swing i+i{right:0}
+.diagonal i{inset:0;clip-path:polygon(0 0,100% 0,0 100%)}.diagonal i+i{clip-path:polygon(100% 0,100% 100%,0 100%)}
+@keyframes px-book{to{transform:perspective(1100px) rotateY(-105deg);opacity:0}}@keyframes px-fold{to{transform:perspective(1100px) rotateX(105deg);opacity:0}}
+@keyframes px-l{to{transform:perspective(1100px) rotateY(-100deg)}}@keyframes px-r{to{transform:perspective(1100px) rotateY(100deg)}}@keyframes px-zoom{to{scale:3;opacity:0}}
+@keyframes px-d1{to{translate:-100% -100%}}@keyframes px-d2{to{translate:100% 100%}}@keyframes px-rip{from{clip-path:circle(80%)}to{clip-path:circle(0)}}
+.go.book i{transform-origin:left;animation:px-book 1.5s .3s both}.go.fold i{transform-origin:top;animation:px-fold 1.5s .3s both}
+.go.swing i{transform-origin:left;animation:px-l 1.5s .3s both}.go.swing i+i{transform-origin:right;animation-name:px-r}
+.go.zoomout i{animation:px-zoom 1.4s .3s both}.go.diagonal i{animation:px-d1 1.4s .3s both}.go.diagonal i+i{animation-name:px-d2}.go.ripple i{animation:px-rip 1.5s .3s both}
+.tm.sx span{aspect-ratio:1;max-width:220px;margin:auto;border:3px solid #fff;color:#2b1638}
+.sx-r40 span{border-radius:40px!important;aspect-ratio:32/17!important;max-width:none!important}.sx-circle span{border-radius:50%!important}.sx-arch span{border-radius:200px 200px 18px 18px!important}
+.sx-heart span{border:0!important;background:#ffe3ec!important;clip-path:polygon(50% 100%,6% 58%,0 30%,10% 8%,30% 0,50% 16%,70% 0,90% 8%,100% 30%,94% 58%)}
+.sx-ticket span{aspect-ratio:2/1!important;max-width:none!important;border:2px dashed #c9a227!important;border-radius:14px!important}
+.rs[class*=rsd-]{padding:12px;border-radius:22px;gap:6px}.rs[class*=rsd-] input,.rs[class*=rsd-] textarea,.rs[class*=rsd-] button{padding-block:7px;height:auto}.rs[class*=rsd-] textarea{height:52px}
+.rsd-1{background:#ffffff55;backdrop-filter:blur(10px);border:1px solid #fff;box-shadow:0 12px 30px #0002}
+.rsd-2{background:linear-gradient(160deg,#111,#2a2116);border:1px solid #c9a227;color:#f3d98b}.rs.rsd-2 input,.rs.rsd-2 textarea{background:#0000;border-color:#c9a227;color:#fff}.rs.rsd-2 button{background:linear-gradient(90deg,#8a6414,#ffe9a8,#8a6414);color:#201703;border:0}
+.rsd-3{background:linear-gradient(160deg,#fff5f7,#ffe1e9);border:6px double #e8a0b4}.rs.rsd-3 button{background:#c2456b;border:0;border-radius:99px}
+.rs.rsd-4{padding:0}.rs.rsd-4 input,.rs.rsd-4 textarea{background:#0000;border:0;border-bottom:1px solid #777;border-radius:0;color:inherit}.rs.rsd-4 button{background:#0000;border:1px solid currentColor;color:inherit;border-radius:0;letter-spacing:2px}
+.rs.rsd-5 input,.rs.rsd-5 textarea,.rs.rsd-5 button{border:0;border-radius:99px;box-shadow:0 6px 14px #0002;padding-inline:18px}
+.rsd-6{background:#6e1230;border:3px solid #e3b95b;border-radius:160px 160px 18px 18px!important;padding-top:36px!important;color:#ffe9b0}.rs.rsd-6 input,.rs.rsd-6 textarea{background:#fff8ea;border-color:#e3b95b}.rs.rsd-6 button{background:#e3b95b;color:#4a0b1f;border:0}`;
+
+Object.entries(ANIM).forEach(([v,n])=>$('enter').add(new Option(n,v)));
+Object.entries(OPEN).forEach(([v,n])=>$('cover').add(new Option(n,v)));
+
+/* scratch canvas with per-design colours (also copied into the export) */
+live=function live(root){root.querySelectorAll('.rv span').forEach(c=>{const i=c.querySelector('i'),u=c.querySelector('u');if(i)c.onclick=()=>c.classList.add('on');if(!u)return;const n=c.parentNode,big=/foil|aurora/.test(n.className),v=document.createElement('canvas'),W=v.width=big?320:120,H=v.height=big?180:120;u.replaceWith(v);const g=v.getContext('2d'),gr=g.createLinearGradient(0,0,W,H),cols=(n.dataset.c||(n.classList.contains('aurora')?'#4facfe,#a18cd1,#ff6a9a':'#8a6414,#f9e79f,#9c7a1e')).split(',');cols.forEach((x,j)=>gr.addColorStop(j/(cols.length-1),x));g.fillStyle=gr;g.fillRect(0,0,W,H);g.fillStyle='#fff8';for(let j=0;j<90;j++)g.fillRect(j*47%W,j*29%H,2,2);g.fillStyle='#fff';g.shadowColor='#000';g.shadowBlur=4;g.textAlign='center';g.font='600 '+(big?18:14)+'px Poppins';g.fillText('✨ Scratch here ✨',W/2,H/2+5);g.shadowBlur=0;g.globalCompositeOperation='destination-out';let hit=0;v.onpointerdown=v.onpointermove=ev=>{ev.stopPropagation();const r=v.getBoundingClientRect();g.beginPath();g.arc((ev.clientX-r.x)*W/r.width,(ev.clientY-r.y)*H/r.height,22,0,7);g.fill();if(++hit>(big?45:25))v.remove()}})};
+
+/* default animation: applied in preview and export to anything that has none */
+const pick=e=>e.shape.startsWith('btn-')?'px-elastic':e.src||e.shape&&e.shape!=='rsvp'&&e.shape!=='timer'?'zoom':e.shape?'px-unfold':e.svg?'fade':e.text?(e.size>=30?'px-reveal':'rise'):'';
+const base=draw;draw=p=>{const temp=[];if(p&&D.auto!==0)D.els.forEach(e=>{const a=e.enter==='none'&&pick(e);if(a){e.enter=a;temp.push(e)}});
+ base(p);temp.forEach(e=>e.enter='none');
+ D.els.forEach((e,i)=>{const n=stage.querySelector(`.el[data-i="${i}"]>.in`);if(!n)return;
+  if(e.shape==='timer'&&e.sx!=null){const s=SCR[e.sx];n.classList.add('sx','sx-'+s[2]);n.dataset.c=s[1]}
+  if(e.shape==='rsvp'&&e.rsd){n.classList.add('rsd-'+e.rsd);n.style.height='auto';n.parentNode.style.height='auto'}})};
+
+/* panel */
+const panel=document.createElement('div');panel.hidden=true;panel.style.cssText='position:fixed;right:12px;top:70px;bottom:12px;width:270px;overflow:auto;z-index:130;background:#fff;color:#1f2433;border-radius:16px;box-shadow:0 18px 50px #0005;padding:14px';document.body.append(panel);
+const head=t=>{const h=document.createElement('b');h.textContent=t;h.style.cssText='display:block;margin:12px 0 6px';panel.append(h)};
+const btn=(t,fn,css='')=>{const b=document.createElement('button');b.textContent=t;b.style.cssText='width:48%;margin:1%;min-height:44px;font-size:11px;background:#f5f6fa;color:#1f2433;'+css;b.onclick=fn;panel.append(b);return b};
+const Y=()=>Math.round($('wrap').scrollTop/k)+200;
+const target=shape=>D.els[cur]?.shape===shape?D.els[cur]:D.els.find(e=>e.shape===shape);
+head('Open card animation');
+Object.entries(OPEN).concat([['envelope','Envelope'],['curtain','Curtain']]).forEach(([v,n])=>btn(n,()=>{D.cover=v;done();panel.hidden=true;$('play').click()}));
+head('Scratch designs');
+SCR.forEach(([n,c,shape],i)=>btn(n,()=>{const t=e=>e.shape==='timer'&&['scratch','foil','aurora'].includes(e.cstyle),e=D.els[cur]&&t(D.els[cur])?D.els[cur]:D.els.find(t);if(e){e.cstyle='foil';e.sx=i;done()}else add({shape:'timer',cstyle:'foil',sx:i,x:40,w:320,y:Y(),size:28,color:'#2b1638'})},`background:linear-gradient(135deg,${c});color:#fff`));
+head('RSVP designs');
+RS.forEach((n,i)=>btn(n,()=>{const e=target('rsvp');if(e){e.rsd=i+1;done()}else add({shape:'rsvp',rsd:i+1,text:'Name\nPhone\nNo. of guests\nMessage',x:40,w:320,y:Y(),size:14,sc:'#0f6b4f'})}));
+head('Animation');
+const auto=btn('',()=>{D.auto=D.auto===0?1:0;done();label()});const label=()=>auto.textContent='Auto animation: '+(D.auto===0?'Off':'On');
+Object.entries(ANIM).forEach(([v,n])=>btn(n,()=>{const e=D.els[cur];if(!e)return alert('First select an item on the invitation');e.enter=v;done();draw(true);setTimeout(draw,2000)}));
+const open=document.createElement('button');open.textContent='★ Premium';open.onclick=()=>{panel.hidden=!panel.hidden;label()};document.querySelector('header').append(open);
+draw();
+}
+</script>
 </body>
 </html>
