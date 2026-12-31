@@ -31,7 +31,7 @@ window.InvStandard = (() => {
       const node = (f) => s.querySelector(`[data-f="${f.path}"],[data-img="${f.path}"]`);
       const photos = () => g.fields.filter((f) => f.type === 'image' && !/\.svg/i.test(bg(node(f), doc)));
       if (k === 0) {
-        const names = g.fields.filter((f) => f.type === 'textarea' && /^\p{L}{3,30}$/u.test(String(def.defaults[f.path] || '').trim()) && !/^scroll$/i.test(def.defaults[f.path].trim()));
+        const names = g.fields.filter((f) => /^(Groom|Bride) name$/.test(f.label) || f.type === 'textarea' && /^\p{L}{3,30}$/u.test(String(def.defaults[f.path] || '').trim()) && !/^scroll$/i.test(def.defaults[f.path].trim()));
         g.fields = g.fields.filter((f) => !/^[&+]$/.test(String(def.defaults[f.path] || '').trim()));
         let n = 0;
         g.fields.forEach((f) => {
@@ -79,7 +79,7 @@ window.InvStandard = (() => {
     });
     /* decorations (svg art) are part of the design, not user photos */
     groups.forEach((g) => { const art = g.fields.filter((f) => f.type === 'image' && /\.svg/i.test(bg(doc.querySelector(`[data-img="${f.path}"]`), doc))).map((f) => f.path); g.fields = g.fields.filter((f) => !art.includes(f.path) && !art.includes(String(f.path).replace(/^on_/, ''))); });
-    def.schema = groups.sort((a, b) => a.order - b.order);
+    def.schema.splice(0, def.schema.length, ...groups.sort((a, b) => a.order - b.order));
     def.__addr && state.showMap == null && (state.showMap = false);
     def.__keys = { names: def.__names, addr: def.__addr, link: def.__link };
     state._std = def.__keys;
@@ -818,7 +818,7 @@ lines.push('', 'Warm regards,', p.name || 'Guest');
     modal.innerHTML = `
       <header class="ip-bar">
         <button type="button" class="ip-iconbtn" data-act="close" aria-label="Close">${SVG(IC.close)}</button>
-        <div class="ip-bar__title"><b></b><small>Customize &amp; preview</small></div>
+        <div class="ip-bar__title"><b></b><small>Customize &amp; preview · v3</small></div>
         <button type="button" class="ip-btn ip-btn--ghost" data-act="reset">${SVG(IC.undo)}Reset</button>
         <button type="button" class="ip-btn ip-btn--primary" data-act="publish">Publish &amp; get link</button>
       </header>
@@ -912,10 +912,25 @@ lines.push('', 'Warm regards,', p.name || 'Guest');
     const onMsg = (e) => {
       if (e.source !== frame.contentWindow) return;
       const m = e.data || {};
-      if (m.type === 'inv:ready') { preparePreviewFrame(frame); try { window.InvStandard.build(def, frame.contentDocument, state); renderForm(true); } catch (err) { console.warn(err); } sendData(); }
+      if (m.type === 'inv:ready') standardise();
       if (m.type === 'inv:rsvp') post({ type: 'inv:rsvp:result', id: m.id, ok: true });
     };
     window.addEventListener('message', onMsg);
+    /* common sections: on inv:ready, or on frame load for templates that never send it */
+    let builtDoc = null;
+    function standardise() {
+      const doc = frame.contentDocument;
+      preparePreviewFrame(frame);
+      if (doc !== builtDoc) {
+        builtDoc = doc;
+        try {
+          if (!doc.querySelector('#stage>section')) toast('This template has no standard sections, so the common form cannot be applied.');
+          window.InvStandard.build(def, doc, state); renderForm(true);
+        } catch (err) { console.error(err); toast('Form error: ' + err.message); }
+      }
+      sendData();
+    }
+    frame.addEventListener('load', () => setTimeout(() => { const d = frame.contentDocument; if (d && d !== builtDoc && /^https?:/.test(d.URL)) standardise(); }, 800));
 
     /* ----- field builders ----- */
     const wrap = (f, control, id) => el('div', { class: 'ip-field' + (f.type === 'toggle' ? ' ip-field--toggle' : '') },
