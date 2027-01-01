@@ -1135,5 +1135,93 @@ const open=document.createElement('button');open.textContent='★ Premium';open.
 draw();
 }
 </script>
+<script>
+/* TRENDING PACK: new floating elements, ambient effects, card styles, backgrounds */
+{
+const grad=(id,a,b,type='linear')=>`<defs><${type}Gradient id="${id}" ${type=='radial'?'cx=".35" cy=".3" r=".75"':'x1="0" y1="0" x2="1" y2="1"'}><stop stop-color="${a}"/><stop offset="1" stop-color="${b}"/></${type}Gradient></defs>`;
+const many=(n,f)=>Array.from({length:n},(_,i)=>f(i)).join(''),g=m=>`<g stroke="none">${m}</g>`;
+const star=(x,y,r,f)=>`<path fill="${f}" d="M${x} ${y-r}Q${x} ${y} ${x+r} ${y}Q${x} ${y} ${x} ${y+r}Q${x} ${y} ${x-r} ${y}Q${x} ${y} ${x} ${y-r}"/>`;
+const NEW={
+ 'Chrome star':['tr_chrome',100,grad('tc','#ffffff','#7d8597')+g(star(50,50,48,'url(#tc)')+star(80,18,14,'url(#tc)'))],
+ 'Glass bubble':['tr_bubble',100,grad('tb','#ffffffee','#9ad7ff44','radial')+g('<circle cx="50" cy="50" r="46" fill="url(#tb)"/><ellipse cx="34" cy="30" rx="12" ry="7" fill="#fff" transform="rotate(-35 34 30)"/>')],
+ 'Aurora orb':['tr_orb',100,grad('to','#ff9ad5','#6a5cf000','radial')+g('<circle cx="50" cy="50" r="50" fill="url(#to)"/>')],
+ 'Pampas grass':['tr_pampas',150,g(many(3,k=>{const x=28+k*22,y=12+(k==1?0:14);return`<path d="M50 148Q${x} 100 ${x} ${y+40}" stroke="#a98b63" stroke-width="1.2" fill="none"/>`+many(22,i=>`<ellipse cx="${x+(i%2?1:-1)*(3+i%5)}" cy="${y+i*2.4}" rx="2" ry="8" fill="${i%3?'#e7d3b1':'#d3b78b'}" transform="rotate(${(i%2?1:-1)*28} ${x} ${y+i*2.4})"/>`)}))],
+ 'Jasmine strings':['tr_jasmine',120,g(many(7,k=>{const x=8+k*14,n=k%2?9:13;return many(n,i=>`<circle cx="${x+(i%2)*3}" cy="${4+i*8}" r="4" fill="#fffdf4"/><circle cx="${x+(i%2)*3}" cy="${4+i*8}" r="1.2" fill="#e9c44c"/>`)+`<path fill="#e8612c" d="M${x-4} ${n*8+2}q5 14 10 0z"/>`}))],
+ 'Sky lantern':['tr_lantern',140,grad('tl','#fff1b8','#ff7a2f')+g('<path fill="url(#tl)" d="M20 20Q50 -6 80 20Q90 70 68 108H32Q10 70 20 20"/><rect x="32" y="108" width="36" height="6" rx="3" fill="#8a3b12"/><ellipse cx="50" cy="103" rx="9" ry="14" fill="#fff6d0"/>')],
+ 'Rose petals':['tr_petals',100,grad('tp','#ffd1dc','#d6336c')+g([[20,20,30],[68,34,-40],[36,70,110],[80,80,20]].map(([x,y,r])=>`<path fill="url(#tp)" transform="translate(${x} ${y}) rotate(${r})" d="M0 16C-22 2 -12 -18 0 -8C12 -18 22 2 0 16"/>`).join(''))],
+ 'Gold flakes':['tr_flakes',100,grad('tf','#fff3b0','#b8860b')+g(many(26,i=>`<path fill="url(#tf)" d="M0 -4L3 0L0 5L-3 1z" transform="translate(${(i*37)%96+2} ${(i*53)%96+2}) rotate(${i*47}) scale(${.6+i%3*.4})"/>`))],
+ 'Holo butterfly':['tr_fly',90,grad('th','#8ef6ff','#ff8ad8')+g('<path fill="url(#th)" fill-opacity=".9" d="M49 40C30 0 2 4 8 30C10 46 30 48 45 46C22 50 14 72 32 80C44 84 49 62 50 52C51 62 56 84 68 80C86 72 78 50 55 46C70 48 90 46 92 30C98 4 70 0 51 40z"/><rect x="48.5" y="30" width="3" height="38" rx="1.5" fill="#4a3560"/>')],
+ 'Wax seal':['tr_seal',100,grad('tw','#c23a4b','#6d0f1d','radial')+g('<path fill="url(#tw)" d="M50 4C68 2 72 14 84 20C98 30 92 44 96 56C98 74 80 76 72 88C58 100 46 92 32 92C14 88 18 70 8 60C-2 44 12 36 14 22C24 6 36 10 50 4"/><circle cx="50" cy="50" r="27" fill="none" stroke="#ffd9a0" stroke-width="1.5"/><path fill="#ffd9a0" d="M50 66C28 50 38 32 50 43C62 32 72 50 50 66"/>')],
+ 'Disco ball':['tr_disco',120,g('<path d="M50 0v22" stroke="#999"/><circle cx="50" cy="66" r="44" fill="#8b93a7"/>'+many(9,r=>many(9,c=>{const x=10+c*9,y=26+r*9;return Math.hypot(x+4-50,y+4-66)<42?`<rect x="${x}" y="${y}" width="8" height="8" rx="1" fill="hsl(${220+(r*c)%90},30%,${55+(r*7+c*13)%40}%)"/>`:''}))+star(30,46,12,'#fff'))],
+ 'Line arch':['tr_arch',130,grad('ta','#fff0bd','#b8912f')+'<g stroke="url(#ta)" stroke-width="1.4"><path d="M6 130V50a44 44 0 0 1 88 0v80M13 130V50a37 37 0 0 1 74 0v80"/></g>'+g(star(50,6,7,'url(#ta)')+star(6,30,5,'url(#ta)')+star(94,30,5,'url(#ta)'))]
+};
+Object.values(NEW).forEach(([id,h,m])=>SVG[id]=[h,m]);
+$('anim').textContent+=`
+@keyframes px-drift{0%,100%{translate:0 0;rotate:-4deg}33%{translate:10px -16px;rotate:5deg}66%{translate:-10px -8px;rotate:-2deg}}
+@keyframes px-sway{0%,100%{transform:skewX(-4deg)}50%{transform:skewX(4deg)}}
+@keyframes px-turn{0%,100%{transform:perspective(600px) rotateY(-35deg)}50%{transform:perspective(600px) rotateY(35deg)}}
+@keyframes px-up{from{translate:0 0;opacity:0}10%,85%{opacity:.95}to{translate:30px calc(-1 * var(--h,700px));opacity:0}}`;
+['px-drift','px-sway','px-turn'].forEach(v=>$('loop').add(new Option(v.slice(3),v)));
+const AMB={petals:['Rose petals','width:13px;height:16px;border-radius:80% 10% 70% 20%;background:linear-gradient(135deg,#ffc2d1,#d6336c)','fall'],
+ lanterns:['Sky lanterns','width:18px;height:24px;border-radius:50% 50% 35% 35%;background:radial-gradient(circle at 50% 75%,#fff6d0,#ff8a3d);box-shadow:0 0 18px #ff9d4d','px-up'],
+ bubbles:['Glass bubbles','width:20px;height:20px;border-radius:50%;border:1px solid #fff;background:radial-gradient(circle at 30% 30%,#fff,#ffffff22 55%,#9ad7ff55)','px-up'],
+ fireflies:['Fireflies','width:5px;height:5px;border-radius:50%;background:#fff7b0;box-shadow:0 0 10px 4px #ffd54f99','px-up'],
+ confetti:['Gold confetti','width:6px;height:12px;background:linear-gradient(135deg,#fff3b0,#b8860b)','fall']};
+const base=draw;draw=p=>{base(p);const a=AMB[D.amb];if(!a)return;const n=Math.round(D.h/190);for(let i=0;i<n;i++){const s=document.createElement('span'),t=14+i%6*3;s.className='fx';s.style.cssText=`${a[1]};left:${(i*61)%96}%;top:${a[2]=='fall'?0:D.h}px;scale:${.6+i%3*.3};animation-name:${a[2]};animation-duration:${t*D.h/1600}s;animation-delay:-${i*1.9}s;z-index:5`;stage.append(s)}};
+const CARD={'Liquid glass':'background:linear-gradient(135deg,#ffffff66,#ffffff1a);backdrop-filter:blur(14px) saturate(1.6);border:1px solid #ffffffaa;border-radius:30px;box-shadow:inset 0 1px 0 #fff,0 18px 40px #0003','Grain gradient':'background:radial-gradient(at 20% 10%,#ffb88c,#0000 55%),radial-gradient(at 90% 90%,#a18cd1,#0000 55%),#fde7d8;border-radius:28px','Editorial':'background:#fbf7f0;border-top:2px solid #111;border-bottom:2px solid #111;outline:1px solid #111;outline-offset:6px','Aura glow':'background:#fff;border-radius:200px 200px 24px 24px;box-shadow:0 0 0 8px #ffffff55,0 0 60px 14px #ff9ad577','Torn paper':'background:#fffaf0;clip-path:polygon(0 3%,8% 0,19% 2%,31% 0,44% 3%,58% 0,71% 2%,86% 0,100% 3%,100% 97%,89% 100%,76% 98%,62% 100%,47% 97%,33% 100%,20% 98%,9% 100%,0 97%)','Bento dark':'background:#17171c;border:1px solid #ffffff22;border-radius:28px;box-shadow:0 20px 40px #0006'};
+const BG={'Sunset mesh':['radial-gradient(at 10% 5%,#ffc3a0,#0000 40%),radial-gradient(at 90% 30%,#ffafbd,#0000 40%),radial-gradient(at 20% 70%,#c9b6ff,#0000 40%),linear-gradient(#fff3ea,#ffe4ec)','#3d1f33'],'Sage aura':['radial-gradient(at 80% 10%,#d9ead3,#0000 40%),radial-gradient(at 10% 50%,#f6e7c8,#0000 40%),linear-gradient(#eef3e8,#dfe9da)','#24352a'],'Mocha cream':['linear-gradient(170deg,#f5ece3,#d9c3ad 55%,#b39379)','#3b2418'],'Midnight plum':['radial-gradient(at 50% 0,#6b2d5c,#0000 45%),linear-gradient(#1b0f24,#2b1438)','#ffe7f3'],'Butter yellow':['linear-gradient(165deg,#fff8d6,#ffe9a0)','#5a4210'],'Powder blue':['linear-gradient(165deg,#f2f8ff,#cfe3f7)','#1f3b5c']};
+const panel=document.createElement('div');panel.hidden=true;panel.style.cssText='position:fixed;right:12px;top:70px;bottom:12px;width:280px;overflow:auto;z-index:130;background:#fff;color:#1f2433;border-radius:16px;box-shadow:0 18px 50px #0005;padding:14px';document.body.append(panel);
+const head=t=>{const h=document.createElement('b');h.textContent=t;h.style.cssText='display:block;margin:12px 0 6px';panel.append(h)};
+const btn=(html,fn,css='')=>{const b=document.createElement('button');b.innerHTML=html;b.style.cssText='width:31%;margin:1%;min-height:58px;font-size:10px;vertical-align:top;color:#1f2433;background:#f1f2f7;'+css;b.onclick=fn;panel.append(b)};
+const Y=()=>Math.round($('wrap').scrollTop/k)+220;
+head('Floating elements');
+Object.entries(NEW).forEach(([n,[id,h,m]])=>btn(`<svg width="38" height="38" viewBox="0 0 100 ${h}" fill="none" stroke="currentColor" style="display:block;margin:auto">${m}</svg>${n}`,()=>add({svg:id,x:145,w:/jasmine|arch/.test(id)?220:110,y:Y(),loop:id=='tr_jasmine'?'px-sway':id=='tr_disco'?'px-turn':'px-drift',speed:6,enter:'fade'}),'background:#e9e4f3'));
+head('Ambient effect (whole page)');
+[['','None'],...Object.entries(AMB).map(([v,a])=>[v,a[0]])].forEach(([v,n])=>btn(n,()=>{D.amb=v;D.rain='';done()}));
+head('Modern cards');
+Object.entries(CARD).forEach(([n,css])=>btn(n,()=>{add({css,x:40,y:Y(),w:320,h:240,enter:'rise'});const e=D.els.pop();D.els.unshift(e);cur=0;done()},css.replace(/clip-path[^;]*;?/,'')+';border-radius:10px;box-shadow:none;outline:0;color:'+(n=='Bento dark'?'#fff':'#222')));
+head('Trending backgrounds');
+Object.entries(BG).forEach(([n,[css,ink]])=>btn(n,()=>{D.css=css;D.bg='';D.els.forEach(e=>{if(e.text&&!e.shape&&!e.fill)e.color=ink});done()},`background:${css};color:${ink}`));
+const open=document.createElement('button');open.textContent='✨ Trending';open.onclick=()=>panel.hidden=!panel.hidden;document.querySelector('header').append(open);
+draw();
+}
+</script>
+<script>
+/* RESTORED: banner fits every screen, tap to view memories, open-card image */
+{
+/* runs inside the exported invitation */
+const extra=function(){
+ const st=document.getElementById('stage'),s=st.querySelector(':scope>section');
+ if(s){const H=parseFloat(s.style.height),num=(n,p)=>parseFloat(n.style[p])||0,box=document.createElement('div');
+  const all=[...s.children].map(n=>({n,t:num(n,'top'),h:n.offsetHeight,full:n.matches('.secbg')||(n.offsetWidth>=380&&n.offsetHeight>=H*.8)}));
+  box.style.cssText=`position:absolute;left:0;top:0;width:400px;height:${H}px;transform-origin:50% 0`;s.append(box);all.filter(o=>!o.full).forEach(o=>box.append(o.n));s.style.overflow='hidden';
+  const fitBanner=()=>{const h=innerHeight/(parseFloat(st.style.zoom)||1),up=Math.max(1,h/H),down=Math.min(1,h/H);s.style.height=h+'px';box.style.transform=`scale(${down})`;
+   all.forEach(o=>{if(o.full){o.n.style.top=o.t+'px';o.n.style.height=h+'px'}else o.n.style.top=o.t*up+o.h*(up-1)/2+'px'})};
+  fitBanner();addEventListener('resize',fitBanner)}
+ st.insertAdjacentHTML('beforeend','<style>.track .card{cursor:pointer}</style>');
+ document.addEventListener('click',e=>{const c=e.target.closest&&e.target.closest('.track .card');if(!c||!c.style.backgroundImage)return;e.stopPropagation();
+  const list=[...new Set([...c.parentNode.children].map(x=>x.style.backgroundImage))];let i=list.indexOf(c.style.backgroundImage);
+  const o=document.createElement('div');o.className='px-view';o.style.cssText='position:fixed;inset:0;z-index:200;background:#000e center/contain no-repeat';
+  const show=d=>{i=(i+d+list.length)%list.length;o.style.backgroundImage=list[i]};
+  [['‹','left:10px;top:50%',()=>show(-1)],['›','right:10px;top:50%',()=>show(1)],['×','right:10px;top:10px',()=>o.remove()]].forEach(([t,pos,fn])=>{const b=document.createElement('button');b.textContent=t;b.style.cssText=`position:absolute;${pos};width:44px;height:44px;border-radius:50%;border:0;background:#fff3;color:#fff;font-size:28px;cursor:pointer`;b.onclick=ev=>{ev.stopPropagation();fn()};o.append(b)});
+  o.onclick=()=>o.remove();document.body.append(o);show(0)},true);
+};
+const zip=makeZip;makeZip=files=>{const f=files.find(x=>x[0]==='script.js');if(f)f[1]=new TextEncoder().encode(new TextDecoder().decode(f[1])+`\n;(${extra})();`);return zip(files)};
+
+/* same memory viewer inside Preview animation */
+const base=draw;draw=p=>{stage.classList.toggle('playing',!!p);base(p)};
+const down=$('holder').onpointerdown;$('holder').onpointerdown=ev=>{if(stage.classList.contains('playing')&&ev.target.closest('.card,.rs'))return;down(ev)};
+document.addEventListener('click',e=>{const c=stage.classList.contains('playing')&&e.target.closest('#stage .track .card');if(!c||!c.style.backgroundImage)return;const o=document.createElement('div');o.style.cssText='position:fixed;inset:0;z-index:200;background:#000e center/contain no-repeat;cursor:pointer';o.style.backgroundImage=c.style.backgroundImage;o.onclick=()=>o.remove();document.body.append(o)});
+
+/* open card image */
+const c0=cover;cover=()=>{const c=c0();if(!c||!D.cimg)return c;const t=D.cover,side=/doors|swing/.test(t),stack=/gate|envelope/.test(t);
+ c.querySelectorAll('i').forEach((x,i)=>{x.style.setProperty('background',`url("${D.cimg}") ${side&&i?'100%':'0'} ${stack&&i?'100%':'0'} / ${side?'200% 100%':stack?'100% 200%':'cover'} no-repeat`,'important');if(!side&&!stack)x.style.setProperty('background-position','center','important');x.style.setProperty('border','0','important')});
+ c.lastChild.style.textShadow='0 2px 10px #000';return c};
+const btn=(t,fn)=>{const b=document.createElement('button');b.textContent=t;b.onclick=fn;document.querySelector('header').append(b)};
+btn('🖼 Card image',()=>{const f=document.createElement('input');f.type='file';f.accept='image/*';f.onchange=async()=>{try{const m=await createImageBitmap(f.files[0]),r=Math.min(1,1600/Math.max(m.width,m.height)),v=document.createElement('canvas');v.width=m.width*r;v.height=m.height*r;v.getContext('2d').drawImage(m,0,0,v.width,v.height);D.cimg=v.toDataURL('image/jpeg',.85);if(!D.cover||D.cover==='none')D.cover='doors';done();$('play').click()}catch{alert('Intha image open aagala. JPG illa PNG select pannunga.')}};f.click()});
+btn('Remove card image',()=>{D.cimg='';done()});
+draw();
+}
+</script>
 </body>
 </html>
